@@ -1,0 +1,12 @@
+{
+  "name": "cofeel-admin",
+  "version": "1.0.0",
+  "description": "COFeel 凱飛咖啡 銷售管理系統",
+  "private": true,
+  "scripts": {
+    "start": "echo 'Static site, no build required'"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COFeel 凱飛 ☕ 管理系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0f0c08;
+  --surface: #1a1510;
+  --surface2: #231e17;
+  --surface3: #2d2620;
+  --border: #3d3328;
+  --border-light: #4d4338;
+  --gold: #c9a84c;
+  --gold-light: #e8c96a;
+  --gold-dim: #7a6430;
+  --cream: #f0e6d0;
+  --cream-dim: #b8a88a;
+  --red: #c0392b;
+  --green: #2e7d52;
+  --green-light: #3da066;
+  --text: #f5ecd8;
+  --text-dim: #c4b498;
+  --text-muted: #9a8870;
+  --accent: #8b5e3c;
+  --accent-light: #b8824e;
+  --shadow: 0 4px 24px rgba(0,0,0,0.6);
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Noto Serif TC', serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── LOGIN ────────────────────────────── */
+#login-screen {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at 30% 40%, #1e1508 0%, #0a0805 60%, #050402 100%);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+  transition: opacity .5s, transform .5s;
+}
+#login-screen.hidden { opacity: 0; pointer-events: none; transform: scale(1.04); }
+
+.login-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 48px 40px;
+  width: 360px;
+  box-shadow: 0 0 80px rgba(201,168,76,0.08), var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.login-box::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.login-logo {
+  text-align: center; margin-bottom: 32px;
+}
+.login-logo .brand { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--gold); letter-spacing: 2px; }
+.login-logo .sub { font-size: 11px; color: var(--text-muted); letter-spacing: 4px; margin-top: 4px; }
+.login-box label { font-size: 11px; letter-spacing: 2px; color: var(--text-dim); display: block; margin-bottom: 6px; }
+.login-box input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  color: var(--cream); padding: 12px 14px; border-radius: var(--radius);
+  font-size: 14px; font-family: 'DM Mono', monospace;
+  margin-bottom: 16px; transition: border-color .2s;
+}
+.login-box input:focus { outline: none; border-color: var(--gold-dim); }
+.login-btn {
+  width: 100%; padding: 14px; background: var(--gold-dim);
+  border: none; border-radius: var(--radius); color: var(--bg);
+  font-size: 14px; font-family: 'Noto Serif TC', serif; font-weight: 700;
+  letter-spacing: 2px; cursor: pointer; transition: background .2s;
+}
+.login-btn:hover { background: var(--gold); }
+.login-error { font-size: 12px; color: var(--red); text-align: center; margin-top: 8px; min-height: 18px; }
+
+/* ── APP SHELL ─────────────────────────── */
+#app { display: none; }
+#app.visible { display: flex; }
+
+.sidebar {
+  width: 220px; min-height: 100vh; background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+}
+.sidebar-logo {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-logo .brand { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--gold-light); font-weight: 700; }
+.sidebar-logo .sub { font-size: 11px; color: var(--text-dim); letter-spacing: 3px; margin-top: 3px; }
+
+.nav-section { padding: 16px 12px 8px; }
+.nav-label { font-size: 11px; letter-spacing: 3px; color: var(--gold-light); padding: 0 10px; margin-bottom: 8px; font-weight: 600; }
+.nav-btn {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 11px 12px; border: none;
+  background: none; color: var(--text); cursor: pointer;
+  border-radius: 6px; font-size: 14px; font-family: 'Noto Serif TC', serif;
+  transition: all .15s; text-align: left;
+}
+.nav-btn:hover { background: var(--surface2); color: #ffffff; }
+.nav-btn.active { background: rgba(201,168,76,0.18); color: var(--gold-light); font-weight: 600; }
+.nav-icon { font-size: 17px; }
+
+.sidebar-footer { margin-top: auto; padding: 16px 20px; border-top: 1px solid var(--border); }
+.logout-btn {
+  width: 100%; padding: 10px; background: none; border: 1px solid var(--border-light);
+  color: var(--text-dim); border-radius: 6px; cursor: pointer; font-size: 13px;
+  font-family: 'Noto Serif TC', serif; transition: all .2s;
+}
+.logout-btn:hover { border-color: var(--red); color: var(--red); }
+
+.main { margin-left: 220px; flex: 1; padding: 32px; min-height: 100vh; }
+
+/* ── PAGES ─────────────────────────────── */
+.page { display: none; }
+.page.active { display: block; }
+
+.page-title {
+  font-family: 'Playfair Display', serif; font-size: 30px; color: var(--gold-light);
+  margin-bottom: 8px; font-weight: 700;
+}
+.page-sub { font-size: 14px; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 28px; }
+
+/* ── CARDS ─────────────────────────────── */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px; margin-bottom: 20px;
+}
+.card-title {
+  font-size: 15px; letter-spacing: 2px; color: var(--gold-light);
+  margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+
+/* ── GRID ─────────────────────────────── */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+
+/* ── FORM ELEMENTS ─────────────────────── */
+.form-group { margin-bottom: 16px; }
+.form-group label { font-size: 13px; letter-spacing: 1px; color: var(--text); display: block; margin-bottom: 8px; font-weight: 500; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border-light);
+  color: #ffffff; padding: 11px 13px; border-radius: 6px;
+  font-size: 14px; font-family: 'Noto Serif TC', serif;
+  transition: border-color .2s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  outline: none; border-color: var(--gold-dim);
+}
+.form-group select option { background: var(--surface2); }
+.form-group textarea { resize: vertical; min-height: 80px; }
+
+.btn {
+  padding: 11px 22px; border: none; border-radius: 6px;
+  cursor: pointer; font-size: 14px; font-family: 'Noto Serif TC', serif;
+  transition: all .2s; letter-spacing: 0.5px; font-weight: 500;
+}
+.btn-primary { background: var(--gold-dim); color: var(--bg); font-weight: 700; }
+.btn-primary:hover { background: var(--gold); }
+.btn-secondary { background: var(--surface3); color: var(--cream); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--gold-dim); }
+.btn-danger { background: rgba(192,57,43,0.2); color: #e74c3c; border: 1px solid rgba(192,57,43,0.3); }
+.btn-danger:hover { background: rgba(192,57,43,0.35); }
+
+/* ── COST RESULT BOX ─────────────────── */
+.result-box {
+  background: var(--surface2); border: 1px solid var(--border-light);
+  border-radius: 10px; padding: 20px; margin-top: 16px;
+}
+.result-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.result-row:last-child { border-bottom: none; }
+.result-row .label { color: var(--text); }
+.result-row .value { font-family: 'DM Mono', monospace; color: #ffffff; font-weight: 500; }
+.result-row.highlight .label { color: var(--gold-light); font-weight: 700; font-size: 15px; }
+.result-row.highlight .value { color: var(--gold-light); font-size: 18px; font-weight: 600; }
+.result-row.profit-row .value { color: var(--green-light); }
+.result-row.loss-row .value { color: #e74c3c; }
+
+/* ── BEAN LIST TABLE ─────────────────── */
+.bean-table { width: 100%; border-collapse: collapse; }
+.bean-table th {
+  font-size: 12px; letter-spacing: 1.5px; color: var(--gold-light);
+  text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border-light);
+  background: var(--surface2); font-weight: 600;
+}
+.bean-table td {
+  padding: 13px 12px; font-size: 14px; border-bottom: 1px solid var(--border);
+  vertical-align: middle; color: var(--text);
+}
+.bean-table tr:hover td { background: rgba(255,255,255,0.02); }
+.bean-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 12px; background: rgba(201,168,76,0.18); color: var(--gold-light);
+  border: 1px solid rgba(201,168,76,0.3); font-weight: 500;
+}
+
+/* ── STAT CARDS ─────────────────────── */
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 20px;
+}
+.stat-card .stat-label { font-size: 13px; letter-spacing: 2px; color: var(--gold-light); margin-bottom: 10px; font-weight: 600; }
+.stat-card .stat-value { font-family: 'DM Mono', monospace; font-size: 28px; color: #ffffff; font-weight: 500; }
+.stat-card .stat-unit { font-size: 13px; color: var(--text-dim); margin-left: 4px; }
+.stat-card .stat-note { font-size: 12px; color: var(--text-dim); margin-top: 8px; }
+.stat-card.gold-stat .stat-value { color: var(--gold); }
+.stat-card.green-stat .stat-value { color: var(--green-light); }
+
+/* ── SALES LOG ─────────────────────── */
+.sales-table { width: 100%; border-collapse: collapse; }
+.sales-table th {
+  font-size: 12px; letter-spacing: 1px; color: var(--gold-light);
+  padding: 10px; text-align: left; border-bottom: 1px solid var(--border-light);
+  background: var(--surface2); font-weight: 600;
+}
+.sales-table td { padding: 12px 10px; font-size: 13px; border-bottom: 1px solid var(--border); color: var(--text); }
+.sales-table tr:hover td { background: rgba(255,255,255,0.02); }
+.pay-tag {
+  display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500;
+}
+.pay-cash { background: rgba(46,125,82,0.25); color: #5ec27f; }
+.pay-line { background: rgba(6,199,85,0.2); color: #3ad97a; }
+.pay-full { background: rgba(0,102,204,0.25); color: #66b3ff; }
+.tag-repeat { background: rgba(201,168,76,0.18); color: var(--gold-light); font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+
+/* ── QUICK SALE FORM ─────────────────── */
+.quick-sale {
+  background: var(--surface2); border: 1px solid var(--border-light);
+  border-radius: 12px; padding: 24px; margin-bottom: 24px;
+}
+.product-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip {
+  padding: 8px 16px; border-radius: 20px; font-size: 13px;
+  border: 1px solid var(--border-light); background: var(--surface3);
+  color: var(--text); cursor: pointer; transition: all .15s;
+  font-family: 'Noto Serif TC', serif;
+}
+.chip:hover { border-color: var(--gold); color: #ffffff; background: var(--surface3); }
+.chip.selected { background: rgba(201,168,76,0.2); border-color: var(--gold); color: var(--gold-light); font-weight: 600; }
+
+.selected-items { margin: 12px 0; min-height: 40px; }
+.selected-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(201,168,76,0.1); border: 1px solid rgba(201,168,76,0.25);
+  color: var(--gold-light); padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; margin: 4px; cursor: pointer;
+}
+.selected-item:hover { background: rgba(201,168,76,0.2); }
+
+/* ── PROGRESS BAR ─────────────────────── */
+.progress-bar { background: var(--border); border-radius: 4px; height: 6px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold-dim), var(--gold)); transition: width .4s; }
+
+/* ── TABS ─────────────────────────────── */
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+.tab-btn {
+  padding: 12px 22px; background: none; border: none; cursor: pointer;
+  color: var(--text-dim); font-size: 14px; font-family: 'Noto Serif TC', serif;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s;
+  font-weight: 500;
+}
+.tab-btn.active { color: var(--gold-light); border-bottom-color: var(--gold); font-weight: 700; }
+.tab-btn:hover { color: #ffffff; }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ── SCROLLBAR ─────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+
+/* ── TOAST ─────────────────────────────── */
+#toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--surface2); border: 1px solid var(--border-light);
+  color: var(--cream); padding: 12px 20px; border-radius: 8px;
+  font-size: 13px; z-index: 9999; opacity: 0; transform: translateY(10px);
+  transition: all .3s; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+#toast.success { border-color: var(--green); color: var(--green-light); }
+#toast.error { border-color: var(--red); color: #e74c3c; }
+
+.separator { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+.inline-flex { display: flex; align-items: center; gap: 12px; }
+.inline-flex .btn { flex-shrink: 0; }
+
+.text-mono { font-family: 'DM Mono', monospace; }
+.text-gold { color: var(--gold); }
+.text-dim { color: var(--text-dim); }
+.text-green { color: var(--green-light); }
+.text-red { color: #e74c3c; }
+.text-right { text-align: right; }
+.mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mb-16 { margin-bottom: 16px; }
+
+.empty-state { text-align: center; padding: 48px; color: var(--text-muted); font-size: 13px; }
+.empty-state .icon { font-size: 32px; margin-bottom: 12px; opacity: 0.4; }
+
+@media (max-width: 900px) {
+  .grid3 { grid-template-columns: 1fr 1fr; }
+  .grid4 { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="brand">COFeel 凱飛</div>
+      <div class="sub">SPECIALTY COFFEE MANAGEMENT</div>
+    </div>
+    <div class="form-group">
+      <label>帳號</label>
+      <input type="text" id="inp-user" placeholder="username" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>密碼</label>
+      <input type="password" id="inp-pass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="login-btn" onclick="doLogin()">登入系統</button>
+    <div class="login-error" id="login-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">COFeel 凱飛</div>
+      <div class="sub">MGMT SYSTEM</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">總覽</div>
+      <button class="nav-btn active" onclick="showPage('dashboard')"><span class="nav-icon">📊</span>營業儀表板</button>
+      <button class="nav-btn" onclick="showPage('trends')"><span class="nav-icon">📈</span>走勢分析</button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">成本管理</div>
+      <button class="nav-btn" onclick="showPage('beans')"><span class="nav-icon">🫘</span>豆料成本庫</button>
+      <button class="nav-btn" onclick="showPage('calc')"><span class="nav-icon">🧮</span>成本試算</button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">銷售</div>
+      <button class="nav-btn" onclick="showPage('sales')"><span class="nav-icon">💰</span>銷售記錄</button>
+      <button class="nav-btn" onclick="showPage('customers')"><span class="nav-icon">👤</span>客戶分析</button>
+    </div>
+    <div class="sidebar-footer">
+      <div id="sync-status" style="padding:8px 10px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);margin-bottom:10px;font-size:11px;cursor:pointer" onclick="manualSync()">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+          <span id="sync-icon" style="font-size:14px">⏺</span>
+          <span id="sync-text" style="color:var(--text-dim)">尚未連線</span>
+        </div>
+        <div id="sync-time" style="font-size:10px;color:var(--text-muted)">點擊手動同步</div>
+      </div>
+      <button class="logout-btn" onclick="logout()">← 登出</button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ── DASHBOARD ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">營業儀表板</div>
+      <div class="page-sub">2026 永安店・實績總覽</div>
+
+      <div class="card" style="background:linear-gradient(135deg, rgba(201,168,76,0.08), var(--surface));border-color:var(--gold-dim)">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+          <div>
+            <div style="font-size:13px;color:var(--gold-light);letter-spacing:2px;margin-bottom:6px;font-weight:600">☁️ 雲端同步稽核</div>
+            <div id="audit-info" style="font-size:13px;color:var(--text)">系統會即時將每筆銷售寫入 Google Sheet，點下方按鈕可隨時重新核對</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-primary" onclick="manualSync()">🔄 立即同步</button>
+            <button class="btn btn-secondary" onclick="openGoogleSheet()">📊 開啟原始表</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid4 mb-16" id="summary-stats">
+        <div class="stat-card gold-stat">
+          <div class="stat-label">本月營業額</div>
+          <div class="stat-value" id="stat-monthly">0<span class="stat-unit">元</span></div>
+          <div class="stat-note" id="stat-month-name">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">本月收現</div>
+          <div class="stat-value" id="stat-cash" style="font-size:24px">0<span class="stat-unit">元</span></div>
+          <div class="stat-note" id="stat-linepay">Line Pay: 0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">本月筆數</div>
+          <div class="stat-value" id="stat-count">0<span class="stat-unit">筆</span></div>
+          <div class="stat-note" id="stat-expense">支出: 0元</div>
+        </div>
+        <div class="stat-card green-stat">
+          <div class="stat-label">本月淨收入</div>
+          <div class="stat-value" id="stat-net" style="font-size:24px">0<span class="stat-unit">元</span></div>
+          <div class="stat-note">扣除支出後</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title">月份選擇</div>
+          <div class="product-chips" id="month-tabs">
+            <div class="chip selected" onclick="selectMonth('1月',this)">1月</div>
+            <div class="chip" onclick="selectMonth('2月',this)">2月</div>
+            <div class="chip" onclick="selectMonth('3月',this)">3月</div>
+            <div class="chip" onclick="selectMonth('4月',this)">4月</div>
+          </div>
+          <div class="separator"></div>
+          <div id="month-breakdown"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">熱銷豆料 TOP 10</div>
+          <div id="top-products"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">回購客戶記錄</div>
+        <div id="repeat-customers"></div>
+      </div>
+    </div>
+
+    <!-- ── BEANS ── -->
+    <div class="page" id="page-beans">
+      <div class="page-title">豆料成本庫</div>
+      <div class="page-sub">管理所有生豆品項與每克成本</div>
+
+      <div class="card">
+        <div class="card-title">新增豆料</div>
+        <div class="grid3">
+          <div class="form-group">
+            <label>產地 / 品名</label>
+            <input type="text" id="bean-name" placeholder="例：衣索比亞 耶加雪菲 G1">
+          </div>
+          <div class="form-group">
+            <label>處理法</label>
+            <select id="bean-process">
+              <option>水洗</option>
+              <option>日曬</option>
+              <option>蜜處理</option>
+              <option>厭氧</option>
+              <option>酒香厭氧</option>
+              <option>其他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>進價成本（元/公斤）</label>
+            <input type="number" id="bean-price" placeholder="415">
+          </div>
+        </div>
+        <div class="grid3">
+          <div class="form-group">
+            <label>烘焙時間（分鐘）</label>
+            <input type="number" id="bean-time" placeholder="15" value="15">
+          </div>
+          <div class="form-group">
+            <label>每批烘焙量（公斤）</label>
+            <input type="number" id="bean-batch" placeholder="1" value="1" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>耗損率（%）</label>
+            <input type="number" id="bean-loss" placeholder="20" value="20">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addBean()">＋ 新增豆料</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">豆料清單</div>
+        <div id="bean-list-container">
+          <div class="empty-state"><div class="icon">🫘</div>尚未建立任何豆料</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CALC ── -->
+    <div class="page" id="page-calc">
+      <div class="page-title">成本試算</div>
+      <div class="page-sub">輸入生豆資料自動計算每克成本與毛利率</div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title">選擇豆料 或 手動輸入</div>
+          <div class="form-group">
+            <label>從豆料庫選擇（選填）</label>
+            <select id="calc-bean-select" onchange="loadBeanToCalc()">
+              <option value="">— 手動輸入 —</option>
+            </select>
+          </div>
+          <hr class="separator">
+          <div class="grid2">
+            <div class="form-group">
+              <label>生豆名稱</label>
+              <input type="text" id="calc-name" placeholder="衣索比亞耶家G1">
+            </div>
+            <div class="form-group">
+              <label>進價（元/公斤）</label>
+              <input type="number" id="calc-price" placeholder="415" oninput="calcCost()">
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="form-group">
+              <label>烘焙時間（分鐘）</label>
+              <input type="number" id="calc-time" value="15" oninput="calcCost()">
+            </div>
+            <div class="form-group">
+              <label>每批量（公斤）</label>
+              <input type="number" id="calc-batch" value="1" step="0.1" oninput="calcCost()">
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="form-group">
+              <label>耗損率（%）</label>
+              <input type="number" id="calc-loss" value="20" oninput="calcCost()">
+            </div>
+            <div class="form-group">
+              <label>人工費率（元/小時）</label>
+              <input type="number" id="calc-wage" value="200" oninput="calcCost()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>電費（元/度）</label>
+            <input type="number" id="calc-elec" value="5" oninput="calcCost()">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">成本試算結果</div>
+          <div class="result-box" id="cost-result">
+            <div class="empty-state"><div class="icon">🧮</div>請輸入左側資料</div>
+          </div>
+
+          <div class="separator"></div>
+          <div class="card-title">售價毛利試算</div>
+          <div class="grid3">
+            <div class="form-group">
+              <label>半磅 225g 售價</label>
+              <input type="number" id="sell-225" placeholder="350" oninput="calcMargin()">
+            </div>
+            <div class="form-group">
+              <label>一磅 450g 售價</label>
+              <input type="number" id="sell-450" placeholder="650" oninput="calcMargin()">
+            </div>
+            <div class="form-group">
+              <label>自訂克數</label>
+              <input type="number" id="sell-custom-g" placeholder="100" oninput="calcMargin()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>包材成本：半磅（元）</label>
+            <div class="inline-flex">
+              <input type="number" id="pkg-225" value="7" oninput="calcMargin()" style="flex:1">
+              <label style="margin:0;white-space:nowrap">一磅（元）</label>
+              <input type="number" id="pkg-450" value="9" oninput="calcMargin()" style="flex:1">
+            </div>
+          </div>
+          <div id="margin-result"></div>
+          <button class="btn btn-primary" onclick="saveCalcRecord()" style="margin-top:16px;width:100%">💾 儲存此次試算記錄</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">試算歷史記錄</div>
+        <div id="calc-history-container">
+          <div class="empty-state"><div class="icon">📋</div>尚無試算記錄</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SALES ── -->
+    <div class="page" id="page-sales">
+      <div class="page-title">銷售記錄</div>
+      <div class="page-sub">快速記錄每筆銷售，選單操作減少打字</div>
+
+      <div class="quick-sale">
+        <div class="card-title">快速新增銷售</div>
+        <div class="grid3">
+          <div class="form-group">
+            <label>日期</label>
+            <input type="date" id="sale-date">
+          </div>
+          <div class="form-group">
+            <label>付款方式</label>
+            <select id="sale-pay">
+              <option value="cash">現金</option>
+              <option value="line">Line Pay</option>
+              <option value="full">全盈+Pay</option>
+              <option value="transfer">匯款</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>金額（元）</label>
+            <input type="number" id="sale-amount" placeholder="350">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>商品（點選快速加入） <button onclick="toggleProductManager()" style="background:none;border:1px solid var(--border-light);color:var(--gold-light);padding:3px 10px;border-radius:4px;font-size:11px;cursor:pointer;margin-left:8px">⚙ 管理商品</button></label>
+          <div id="product-manager" style="display:none;background:var(--surface3);border:1px solid var(--border-light);border-radius:8px;padding:12px;margin-bottom:10px">
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <input type="text" id="new-product-name" placeholder="新增商品名稱" style="flex:1;background:var(--surface2);border:1px solid var(--border-light);color:#fff;padding:8px 10px;border-radius:5px;font-size:13px">
+              <button class="btn btn-primary" style="padding:8px 14px;font-size:12px" onclick="addCustomProduct()">新增</button>
+            </div>
+            <div style="font-size:11px;color:var(--text-dim);margin-bottom:6px">點擊商品可刪除：</div>
+            <div id="product-manage-list" class="product-chips"></div>
+          </div>
+          <div class="product-chips" id="product-chips"></div>
+          <div class="selected-items" id="selected-products"></div>
+          <input type="text" id="sale-products-txt" placeholder="或直接輸入商品描述" style="margin-top:6px">
+        </div>
+
+        <div class="grid2">
+          <div class="form-group">
+            <label>客戶備註（回購次數、姓名、特徵等）</label>
+            <textarea id="sale-note" placeholder="例：鄰居老闆 15次回購｜板橋柯先生｜帥哥肯亞忠粉"></textarea>
+          </div>
+          <div class="form-group">
+            <label>客戶類型標籤</label>
+            <div class="product-chips" style="margin-top:6px" id="customer-type-chips">
+              <div class="chip" onclick="toggleTag('回購客',this)">🔁 回購客</div>
+              <div class="chip" onclick="toggleTag('會員',this)">⭐ 會員</div>
+              <div class="chip" onclick="toggleTag('磨粉',this)">⚙️ 磨粉</div>
+              <div class="chip" onclick="toggleTag('自備容器',this)">♻️ 自備容器</div>
+              <div class="chip" onclick="toggleTag('新客',this)">🆕 新客</div>
+              <div class="chip" onclick="toggleTag('大量採購',this)">📦 大量</div>
+              <div class="chip" onclick="toggleTag('B2B',this)">🏢 B2B</div>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addSale()" style="margin-top:8px">＋ 記錄這筆銷售</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+          <span>銷售明細</span>
+          <button class="btn btn-secondary" style="padding:6px 14px;font-size:12px" onclick="exportSalesCSV()">📥 匯出 CSV</button>
+        </div>
+
+        <div style="background:var(--surface2);border:1px solid var(--border-light);border-radius:8px;padding:14px;margin-bottom:16px">
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+            <div class="form-group" style="margin:0;flex:1;min-width:140px">
+              <label>起始日期</label>
+              <input type="date" id="filter-start">
+            </div>
+            <div class="form-group" style="margin:0;flex:1;min-width:140px">
+              <label>結束日期</label>
+              <input type="date" id="filter-end">
+            </div>
+            <button class="btn btn-primary" style="padding:10px 18px" onclick="applyDateFilter()">🔍 查詢</button>
+            <button class="btn btn-secondary" style="padding:10px 14px" onclick="clearDateFilter()">清除</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+            <button class="chip" onclick="quickRange('today')" style="font-size:12px">今天</button>
+            <button class="chip" onclick="quickRange('yesterday')" style="font-size:12px">昨天</button>
+            <button class="chip" onclick="quickRange('7days')" style="font-size:12px">近7天</button>
+            <button class="chip" onclick="quickRange('15days')" style="font-size:12px">近15天</button>
+            <button class="chip" onclick="quickRange('30days')" style="font-size:12px">近30天</button>
+            <button class="chip" onclick="quickRange('thisMonth')" style="font-size:12px">本月</button>
+            <button class="chip" onclick="quickRange('lastMonth')" style="font-size:12px">上月</button>
+            <button class="chip" onclick="quickRange('first15')" style="font-size:12px">本月上半</button>
+            <button class="chip" onclick="quickRange('last15')" style="font-size:12px">本月下半</button>
+          </div>
+          <div id="filter-summary" style="margin-top:10px;font-size:13px;color:var(--text-dim);display:none"></div>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="showSalesTab('all',this)">全部</button>
+          <button class="tab-btn" onclick="showSalesTab('jan',this)">1月</button>
+          <button class="tab-btn" onclick="showSalesTab('feb',this)">2月</button>
+          <button class="tab-btn" onclick="showSalesTab('mar',this)">3月</button>
+          <button class="tab-btn" onclick="showSalesTab('apr',this)">4月</button>
+        </div>
+        <div id="sales-table-container">
+          <div class="empty-state"><div class="icon">💰</div>載入中...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CUSTOMERS ── -->
+    <div class="page" id="page-customers">
+      <div class="page-title">客戶分析</div>
+      <div class="page-sub">回購客與客戶樣貌分析</div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title">回購客戶排行</div>
+          <div id="customer-rank"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">客戶樣貌標籤</div>
+          <div id="customer-tags"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">備註關鍵詞記錄</div>
+        <div id="customer-notes-list"></div>
+      </div>
+    </div>
+
+    <!-- ── TRENDS ── -->
+    <div class="page" id="page-trends">
+      <div class="page-title">走勢分析</div>
+      <div class="page-sub">日/週/月營收走勢與支付方式分佈</div>
+
+      <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+          <span>營收走勢</span>
+          <div class="product-chips" style="margin:0">
+            <div class="chip selected" onclick="switchTrend('month',this)">月</div>
+            <div class="chip" onclick="switchTrend('week',this)">週</div>
+            <div class="chip" onclick="switchTrend('day',this)">日</div>
+          </div>
+        </div>
+        <div style="height:320px;position:relative;margin-top:10px">
+          <canvas id="chart-revenue"></canvas>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title">支付方式分佈</div>
+          <div style="height:260px;position:relative">
+            <canvas id="chart-payment"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">月度淨收入比較</div>
+          <div style="height:260px;position:relative">
+            <canvas id="chart-net"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">趨勢洞察</div>
+        <div id="trend-insights"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+// Password is SHA-256 hashed to avoid plaintext in source
+const CREDS_HASH = {
+  user: 'marvelmax',
+  // SHA-256 of password '27384471'
+  passHash: '46ce7f017a4e5aeaddd1fc4945207963f0416d12dd75abf6e1fb750187a0051e'
+};
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+// Google Apps Script API endpoint
+const API_URL = 'https://script.google.com/macros/s/AKfycbwape_0ytVuuq-RKH2p5EuV96hAw8D4Y8jfB-39dWHFsO0xEV4ab5JdmEd1elCTdje0/exec';
+const SHEET_ID = '1Y9MHB3FyF3xpwplJoUIG3keG1yx2nl3yNOoVEqzgp5M';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID;
+const SESSION_KEY = 'cf_session_v1';
+const SESSION_HOURS = 12; // auto-logout after 12h
+let _syncing = false;
+let _lastSyncTime = null;
+let _pendingQueue = JSON.parse(localStorage.getItem('cf_pending') || '[]');
+
+// Historical data from Excel
+const HISTORY = {
+  '1月': { revenue: 52592.2, cash: 40098.9, linepay: 11547.3, fullpay: 946, expense: -49054, net: 21467 },
+  '2月': { revenue: 48912.8, cash: 34449, linepay: 13350.8, fullpay: 1113, expense: -22546, net: 26366.8 },
+  '3月': { revenue: 53210.7, cash: 37380.7, linepay: 13976.1, fullpay: 1853.9, expense: -35173, net: 18037.7 },
+  '4月': { revenue: 44237.9, cash: 30817.9, linepay: 13420, fullpay: 0, expense: -5500, net: 23737.9 },
+};
+
+// Repeat customers from notes
+const REPEAT_CUSTOMERS_DATA = [
+  { name: '鄰居老闆陳大哥', count: 15, fav: '水仙400+耶加+酒香', note: '送過試喝' },
+  { name: 'Line怡惠', count: 8, fav: '曼巴（會員儲值）', note: '已儲值3600元' },
+  { name: '宏都阿姨', count: 6, fav: '宏都拉斯、曼巴', note: '磨粉，不愛酸' },
+  { name: '帥哥肯亞', count: 5, fav: '肯亞1.5', note: '每次單獨購買肯亞' },
+  { name: '比樣櫃姐', count: 4, fav: '藝妓、酒香', note: '特價敏感' },
+  { name: '板橋柯先生', count: 3, fav: '耶加+楊卡+水仙', note: '高單價客' },
+  { name: '三峽大姊', count: 2, fav: '耶家+蜜+賴比', note: '兩位一起來' },
+  { name: '高先生（物流）', count: 2, fav: '賴比瑞亞（大量）', note: 'Line會員，3磅批購' },
+  { name: '葉老師', count: 2, fav: '喀麥隆磨粉', note: 'B2B學校訂購，需發票' },
+  { name: '宜蘭舞導老師', count: 1, fav: '蜜+耶加+藝妓', note: '高單價' },
+];
+
+// Top products
+const TOP_PRODUCTS = [
+  { name: '耶加雪菲（水洗）', unit: '克', price_per_g: 1.8 },
+  { name: '宏都拉斯', unit: '克', price_per_g: 1.0 },
+  { name: '藝妓', unit: '克', price_per_g: 2.5 },
+  { name: '曼巴', unit: '克', price_per_g: 1.0 },
+  { name: '肯亞', unit: '克', price_per_g: 1.5 },
+  { name: '蜜處理', unit: '克', price_per_g: 1.9 },
+  { name: '賴比瑞亞', unit: '克', price_per_g: 3.0 },
+  { name: '花神（日曬）', unit: '克', price_per_g: 1.5 },
+  { name: '酒香藝妓', unit: '半磅', price_per_g: null },
+  { name: '喀麥隆', unit: '克', price_per_g: 1.2 },
+];
+
+let state = {
+  beans: JSON.parse(localStorage.getItem('cf_beans') || '[]'),
+  sales: JSON.parse(localStorage.getItem('cf_sales') || '[]'),
+  calcHistory: JSON.parse(localStorage.getItem('cf_calc_history') || '[]'),
+  products: JSON.parse(localStorage.getItem('cf_products') || 'null') || [
+    '耶加雪菲','蜜處理','肯亞','曼巴','宏都拉斯','藝妓','賴比瑞亞','花神',
+    '酒香藝妓','曼特寧','水仙','喀麥隆','緬甸','濾掛包','藝妓濾掛','寶貝藝妓'
+  ],
+  selectedTags: [],
+  selectedProducts: [],
+  currentSalesTab: 'all',
+  currentDashMonth: '1月',
+  currentTrendMode: 'month',
+};
+
+// ══════════════════════════════════════════
+//  LOGIN
+// ══════════════════════════════════════════
+document.getElementById('inp-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+async function doLogin() {
+  const u = document.getElementById('inp-user').value.trim();
+  const p = document.getElementById('inp-pass').value;
+  const errEl = document.getElementById('login-err');
+  errEl.textContent = '驗證中...';
+  errEl.style.color = 'var(--text-dim)';
+
+  try {
+    const inputHash = await sha256(p);
+    if (u === CREDS_HASH.user && inputHash === CREDS_HASH.passHash) {
+      // Create session
+      const session = {
+        user: u,
+        loginAt: Date.now(),
+        expireAt: Date.now() + SESSION_HOURS * 3600 * 1000
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      enterApp();
+    } else {
+      errEl.textContent = '帳號或密碼錯誤';
+      errEl.style.color = 'var(--red)';
+    }
+  } catch (e) {
+    errEl.textContent = '驗證失敗，請重試';
+    errEl.style.color = 'var(--red)';
+  }
+}
+
+function enterApp() {
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.add('visible');
+  initApp();
+  setTimeout(() => document.getElementById('login-screen').style.display='none', 600);
+}
+
+function checkSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (s && s.expireAt && s.expireAt > Date.now()) {
+      return true;
+    }
+    localStorage.removeItem(SESSION_KEY);
+    return false;
+  } catch { return false; }
+}
+
+// Auto-login if session valid
+window.addEventListener('DOMContentLoaded', () => {
+  if (checkSession()) enterApp();
+});
+
+function logout() {
+  localStorage.removeItem(SESSION_KEY);
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('inp-pass').value = '';
+  document.getElementById('login-err').textContent = '';
+}
+
+// ══════════════════════════════════════════
+//  NAV
+// ══════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'customers') renderCustomers();
+  if (id === 'sales') { renderSalesTable(); renderProductChips(); }
+  if (id === 'beans') renderBeanList();
+  if (id === 'calc') { populateBeanSelect(); renderCalcHistory(); }
+  if (id === 'trends') renderTrends();
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+function initApp() {
+  const today = new Date();
+  document.getElementById('sale-date').value = today.toISOString().split('T')[0];
+  renderDashboard();
+  renderSalesTable();
+  renderProductChips();
+  renderBeanList();
+  populateBeanSelect();
+  renderCalcHistory();
+  renderCustomers();
+  // Pull latest from cloud on startup
+  syncPull(true);
+  // Auto-sync every 3 minutes
+  setInterval(() => { if (!_syncing && navigator.onLine) syncPull(false); }, 180000);
+}
+
+// ══════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════
+function selectMonth(m, el) {
+  state.currentDashMonth = m;
+  document.querySelectorAll('#month-tabs .chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  renderDashboard();
+}
+
+function renderDashboard() {
+  const m = state.currentDashMonth;
+  const d = HISTORY[m];
+  if (!d) return;
+  document.getElementById('stat-monthly').innerHTML = fmt(d.revenue) + '<span class="stat-unit">元</span>';
+  document.getElementById('stat-month-name').textContent = '2026年' + m;
+  document.getElementById('stat-cash').innerHTML = fmt(d.cash) + '<span class="stat-unit">元</span>';
+  document.getElementById('stat-linepay').textContent = 'Line Pay: ' + fmt(d.linepay);
+  document.getElementById('stat-count').innerHTML = '— <span class="stat-unit">筆</span>';
+  document.getElementById('stat-expense').textContent = '支出: ' + fmt(Math.abs(d.expense)) + '元';
+  const net = d.net;
+  document.getElementById('stat-net').innerHTML = fmt(net) + '<span class="stat-unit">元</span>';
+  document.getElementById('stat-net').style.color = net >= 0 ? 'var(--green-light)' : '#e74c3c';
+
+  // Breakdown
+  const bp = document.getElementById('month-breakdown');
+  bp.innerHTML = `
+    <div class="result-row"><span class="label">現金收入</span><span class="value text-mono">${fmt(d.cash)} 元</span></div>
+    <div class="result-row"><span class="label">Line Pay</span><span class="value text-mono">${fmt(d.linepay)} 元</span></div>
+    <div class="result-row"><span class="label">全盈+Pay</span><span class="value text-mono">${fmt(d.fullpay)} 元</span></div>
+    <div class="result-row highlight"><span class="label">營業額合計</span><span class="value">${fmt(d.revenue)} 元</span></div>
+    <div class="result-row"><span class="label">支出合計</span><span class="value text-red text-mono">${fmt(Math.abs(d.expense))} 元</span></div>
+    <div class="result-row highlight"><span class="label">淨收入</span><span class="value ${net>=0?'text-green':'text-red'}">${fmt(net)} 元</span></div>
+  `;
+
+  // Top products
+  const tp = document.getElementById('top-products');
+  tp.innerHTML = TOP_PRODUCTS.map((p,i) => `
+    <div class="result-row">
+      <span class="label">${i+1}. ${p.name}</span>
+      <span class="value text-mono">${p.price_per_g ? p.price_per_g + ' 元/克' : '—'}</span>
+    </div>
+  `).join('');
+
+  // Repeat customers
+  const rc = document.getElementById('repeat-customers');
+  rc.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:12px">` +
+    REPEAT_CUSTOMERS_DATA.map(c => `
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;min-width:200px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span style="font-size:13px;color:var(--cream)">${c.name}</span>
+          <span class="tag-repeat">${c.count}次回購</span>
+        </div>
+        <div style="font-size:11px;color:var(--text-dim)">偏好：${c.fav}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${c.note}</div>
+      </div>
+    `).join('') + `</div>`;
+}
+
+// ══════════════════════════════════════════
+//  BEANS
+// ══════════════════════════════════════════
+function addBean() {
+  const name = document.getElementById('bean-name').value.trim();
+  const process = document.getElementById('bean-process').value;
+  const price = parseFloat(document.getElementById('bean-price').value);
+  const time = parseFloat(document.getElementById('bean-time').value) || 15;
+  const batch = parseFloat(document.getElementById('bean-batch').value) || 1;
+  const loss = parseFloat(document.getElementById('bean-loss').value) || 20;
+  if (!name || !price) { toast('請填入品名和進價', 'error'); return; }
+
+  const wage = 200, elec = 5;
+  const laborPerKg = (wage / 60 * time) / batch;
+  const elecPerKg = elec / batch;
+  const rawCostPerG = price / 1000;
+  const costPerGRoasted = (price/1000 + laborPerKg/1000 + elecPerKg/1000) / (1 - loss/100);
+
+  const bean = { id: Date.now(), name, process, price, time, batch, loss, costPerGRoasted: +costPerGRoasted.toFixed(6) };
+  state.beans.push(bean);
+  saveState();
+  renderBeanList();
+  populateBeanSelect();
+  document.getElementById('bean-name').value = '';
+  document.getElementById('bean-price').value = '';
+  toast('豆料已新增：' + name, 'success');
+  cloudPush('beans', 'add', bean);
+}
+
+function removeBean(id) {
+  state.beans = state.beans.filter(b => b.id !== id);
+  saveState();
+  renderBeanList();
+  populateBeanSelect();
+  toast('已刪除');
+  cloudPush('beans', 'delete', { id });
+}
+
+function renderBeanList() {
+  const c = document.getElementById('bean-list-container');
+  if (!state.beans.length) {
+    c.innerHTML = '<div class="empty-state"><div class="icon">🫘</div>尚未建立任何豆料</div>';
+    return;
+  }
+  c.innerHTML = `<table class="bean-table">
+    <thead><tr>
+      <th>品名</th><th>處理法</th><th>進價/公斤</th><th>烘焙時間</th><th>每批量</th><th>耗損率</th><th>熟豆成本/克</th><th></th>
+    </tr></thead>
+    <tbody>${state.beans.map(b => `
+      <tr>
+        <td>${b.name}</td>
+        <td><span class="bean-badge">${b.process}</span></td>
+        <td class="text-mono">${b.price} 元</td>
+        <td class="text-mono">${b.time} 分</td>
+        <td class="text-mono">${b.batch} 公斤</td>
+        <td class="text-mono">${b.loss}%</td>
+        <td class="text-mono text-gold">${b.costPerGRoasted.toFixed(4)} 元</td>
+        <td><button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="removeBean(${b.id})">刪除</button></td>
+      </tr>
+    `).join('')}</tbody>
+  </table>`;
+}
+
+// ══════════════════════════════════════════
+//  CALC
+// ══════════════════════════════════════════
+function populateBeanSelect() {
+  const sel = document.getElementById('calc-bean-select');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— 手動輸入 —</option>';
+  state.beans.forEach(b => {
+    sel.innerHTML += `<option value="${b.id}">${b.name}（${b.process}）</option>`;
+  });
+  sel.value = cur;
+}
+
+function loadBeanToCalc() {
+  const id = parseInt(document.getElementById('calc-bean-select').value);
+  if (!id) return;
+  const b = state.beans.find(x => x.id === id);
+  if (!b) return;
+  document.getElementById('calc-name').value = b.name + '（' + b.process + '）';
+  document.getElementById('calc-price').value = b.price;
+  document.getElementById('calc-time').value = b.time;
+  document.getElementById('calc-batch').value = b.batch;
+  document.getElementById('calc-loss').value = b.loss;
+  calcCost();
+}
+
+function calcCost() {
+  const price = parseFloat(document.getElementById('calc-price').value);
+  const time = parseFloat(document.getElementById('calc-time').value) || 15;
+  const batch = parseFloat(document.getElementById('calc-batch').value) || 1;
+  const loss = parseFloat(document.getElementById('calc-loss').value) || 20;
+  const wage = parseFloat(document.getElementById('calc-wage').value) || 200;
+  const elec = parseFloat(document.getElementById('calc-elec').value) || 5;
+
+  if (!price) { document.getElementById('cost-result').innerHTML = '<div class="empty-state"><div class="icon">🧮</div>請輸入進價</div>'; return; }
+
+  const rawCostG = price / 1000;
+  const laborBatch = (wage / 60) * time;
+  const elecBatch = elec;
+  const totalBatch = price * batch + laborBatch + elecBatch;
+  const roastedG = batch * 1000 * (1 - loss / 100);
+  const costPerG = totalBatch / roastedG;
+
+  document.getElementById('cost-result').innerHTML = `
+    <div class="result-row"><span class="label">生豆進價/克</span><span class="value text-mono">${rawCostG.toFixed(4)} 元</span></div>
+    <div class="result-row"><span class="label">人工費（每批）</span><span class="value text-mono">${laborBatch.toFixed(2)} 元</span></div>
+    <div class="result-row"><span class="label">電費（每批）</span><span class="value text-mono">${elecBatch.toFixed(2)} 元</span></div>
+    <div class="result-row"><span class="label">加工合計（每批）</span><span class="value text-mono">${(laborBatch+elecBatch).toFixed(2)} 元</span></div>
+    <div class="result-row"><span class="label">耗損後熟豆（每批）</span><span class="value text-mono">${roastedG.toFixed(0)} 克</span></div>
+    <div class="result-row highlight"><span class="label">熟豆成本/克</span><span class="value">${costPerG.toFixed(4)} 元</span></div>
+  `;
+
+  window._costPerG = costPerG;
+  calcMargin();
+}
+
+function calcMargin() {
+  const costG = window._costPerG;
+  if (!costG) return;
+  const pkg225 = parseFloat(document.getElementById('pkg-225').value) || 7;
+  const pkg450 = parseFloat(document.getElementById('pkg-450').value) || 9;
+  const sell225 = parseFloat(document.getElementById('sell-225').value);
+  const sell450 = parseFloat(document.getElementById('sell-450').value);
+  const customG = parseFloat(document.getElementById('sell-custom-g').value);
+
+  let html = '';
+  if (sell225) {
+    const cost = costG * 225 + pkg225;
+    const margin = ((sell225 - cost) / sell225 * 100).toFixed(1);
+    html += marginRow('半磅 225g', cost, sell225, margin, pkg225);
+  }
+  if (sell450) {
+    const cost = costG * 450 + pkg450;
+    const margin = ((sell450 - cost) / sell450 * 100).toFixed(1);
+    html += marginRow('一磅 450g', cost, sell450, margin, pkg450);
+  }
+  if (customG) {
+    const cost = costG * customG;
+    html += `<div class="result-row"><span class="label">${customG}克 豆料成本</span><span class="value text-mono">${cost.toFixed(2)} 元</span></div>`;
+  }
+  document.getElementById('margin-result').innerHTML = html || '<div class="text-dim" style="font-size:12px">請輸入售價</div>';
+}
+
+function marginRow(label, cost, sell, margin, pkg) {
+  const m = parseFloat(margin);
+  const cls = m >= 50 ? 'text-green' : m >= 30 ? '' : 'text-red';
+  return `
+    <div class="result-box" style="margin-bottom:10px">
+      <div class="result-row"><span class="label">${label} 豆料成本</span><span class="value text-mono">${(cost-pkg).toFixed(2)} 元</span></div>
+      <div class="result-row"><span class="label">包材成本</span><span class="value text-mono">${pkg} 元</span></div>
+      <div class="result-row"><span class="label">總成本</span><span class="value text-mono">${cost.toFixed(2)} 元</span></div>
+      <div class="result-row"><span class="label">售價</span><span class="value text-mono">${sell} 元</span></div>
+      <div class="result-row highlight"><span class="label">毛利率</span><span class="value ${cls}">${margin}%</span></div>
+      <div class="result-row"><span class="label">毛利額</span><span class="value text-mono ${cls}">${(sell-cost).toFixed(2)} 元</span></div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════
+//  SALES
+// ══════════════════════════════════════════
+let _selectedTags = [];
+let _selectedProductsList = [];
+
+function addProductChip(name, el) {
+  if (!_selectedProductsList.includes(name)) {
+    _selectedProductsList.push(name);
+    renderSelectedProducts();
+  }
+}
+
+function renderSelectedProducts() {
+  const c = document.getElementById('selected-products');
+  c.innerHTML = _selectedProductsList.map(p =>
+    `<span class="selected-item" onclick="removeProduct('${p}')">✕ ${p}</span>`
+  ).join('');
+}
+
+function removeProduct(name) {
+  _selectedProductsList = _selectedProductsList.filter(x => x !== name);
+  renderSelectedProducts();
+}
+
+function toggleTag(tag, el) {
+  el.classList.toggle('selected');
+  if (_selectedTags.includes(tag)) _selectedTags = _selectedTags.filter(t => t !== tag);
+  else _selectedTags.push(tag);
+}
+
+function addSale() {
+  const date = document.getElementById('sale-date').value;
+  const pay = document.getElementById('sale-pay').value;
+  const amount = parseFloat(document.getElementById('sale-amount').value);
+  const note = document.getElementById('sale-note').value.trim();
+  const txt = document.getElementById('sale-products-txt').value.trim();
+  const products = _selectedProductsList.length ? _selectedProductsList.join('、') + (txt ? '、' + txt : '') : txt;
+
+  if (!date || !amount) { toast('請填入日期和金額', 'error'); return; }
+
+  const sale = {
+    id: Date.now(),
+    date, pay, amount,
+    products: products || '—',
+    tags: [..._selectedTags],
+    note,
+    savedAt: new Date().toISOString()
+  };
+  const beforeCount = state.sales.length;
+  state.sales.push(sale);
+  saveState();
+  const afterCount = state.sales.length;
+
+  // Verify save
+  const verification = JSON.parse(localStorage.getItem('cf_sales') || '[]');
+  const saved = verification.find(s => s.id === sale.id);
+
+  renderSalesTable();
+
+  // Reset
+  document.getElementById('sale-amount').value = '';
+  document.getElementById('sale-note').value = '';
+  document.getElementById('sale-products-txt').value = '';
+  _selectedProductsList = [];
+  _selectedTags = [];
+  renderSelectedProducts();
+  document.querySelectorAll('#customer-type-chips .chip').forEach(c => c.classList.remove('selected'));
+
+  if (saved && afterCount === beforeCount + 1) {
+    toast(`✓ 本機已存（第 ${afterCount} 筆）`, 'success');
+    // Push to cloud
+    cloudPush('sales', 'add', sale);
+  } else {
+    toast('⚠ 儲存失敗，請重試', 'error');
+  }
+}
+
+function deleteSale(id) {
+  state.sales = state.sales.filter(s => s.id !== id);
+  saveState();
+  renderSalesTable();
+  cloudPush('sales', 'delete', { id });
+}
+
+function showSalesTab(tab, el) {
+  state.currentSalesTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderSalesTable();
+}
+
+function renderSalesTable() {
+  let sales = [...state.sales].reverse();
+  const tab = state.currentSalesTab;
+  if (tab !== 'all') {
+    const monthMap = { jan: '01', feb: '02', mar: '03', apr: '04' };
+    const mm = monthMap[tab];
+    sales = sales.filter(s => s.date && s.date.split('-')[1] === mm);
+  }
+
+  // Apply date range filter
+  const startDate = document.getElementById('filter-start')?.value;
+  const endDate = document.getElementById('filter-end')?.value;
+  let filterActive = false;
+  if (startDate || endDate) {
+    filterActive = true;
+    sales = sales.filter(s => {
+      if (!s.date) return false;
+      if (startDate && s.date < startDate) return false;
+      if (endDate && s.date > endDate) return false;
+      return true;
+    });
+  }
+
+  const c = document.getElementById('sales-table-container');
+  if (!sales.length) {
+    c.innerHTML = '<div class="empty-state"><div class="icon">💰</div>此區間無銷售記錄</div>';
+    updateFilterSummary(sales, startDate, endDate, filterActive);
+    return;
+  }
+  const total = sales.reduce((s, x) => s + x.amount, 0);
+  const cashTotal = sales.filter(s => s.pay === 'cash').reduce((a,b) => a+b.amount, 0);
+  const lineTotal = sales.filter(s => s.pay === 'line').reduce((a,b) => a+b.amount, 0);
+  const fullTotal = sales.filter(s => s.pay === 'full').reduce((a,b) => a+b.amount, 0);
+  const transferTotal = sales.filter(s => s.pay === 'transfer').reduce((a,b) => a+b.amount, 0);
+
+  // Audit: days count
+  const uniqueDays = new Set(sales.map(s => s.date)).size;
+  const avgPerDay = uniqueDays ? total / uniqueDays : 0;
+  const avgPerTxn = sales.length ? total / sales.length : 0;
+
+  c.innerHTML = `
+    <div style="background:var(--surface2);border:1px solid var(--gold-dim);border-radius:8px;padding:14px 16px;margin-bottom:14px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px">
+        <div><div style="font-size:11px;color:var(--text-dim);letter-spacing:1px">總筆數</div><div class="text-mono" style="font-size:20px;color:var(--gold-light);font-weight:600">${sales.length} 筆</div></div>
+        <div><div style="font-size:11px;color:var(--text-dim);letter-spacing:1px">合計金額</div><div class="text-mono" style="font-size:20px;color:var(--gold-light);font-weight:600">${fmt(total)} 元</div></div>
+        <div><div style="font-size:11px;color:var(--text-dim);letter-spacing:1px">涵蓋天數</div><div class="text-mono" style="font-size:18px;color:#fff">${uniqueDays} 天</div></div>
+        <div><div style="font-size:11px;color:var(--text-dim);letter-spacing:1px">日均營收</div><div class="text-mono" style="font-size:18px;color:var(--green-light)">${fmt(avgPerDay)} 元</div></div>
+        <div><div style="font-size:11px;color:var(--text-dim);letter-spacing:1px">客單價</div><div class="text-mono" style="font-size:18px;color:#fff">${fmt(avgPerTxn)} 元</div></div>
+        <div><div style="font-size:11px;color:var(--text-dim);letter-spacing:1px">待同步</div><div class="text-mono" style="font-size:18px;color:${_pendingQueue.length?'#e74c3c':'var(--green-light)'}" id="pending-count">${_pendingQueue.length} 筆</div></div>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap;font-size:12px">
+        <span><span class="pay-tag pay-cash">現金</span> <b class="text-mono">${fmt(cashTotal)}</b></span>
+        <span><span class="pay-tag pay-line">Line Pay</span> <b class="text-mono">${fmt(lineTotal)}</b></span>
+        <span><span class="pay-tag pay-full">全盈</span> <b class="text-mono">${fmt(fullTotal)}</b></span>
+        ${transferTotal ? `<span>💸 匯款 <b class="text-mono">${fmt(transferTotal)}</b></span>` : ''}
+      </div>
+    </div>
+    <table class="sales-table">
+      <thead><tr>
+        <th>#</th><th>日期</th><th>商品</th><th>付款</th><th>金額</th><th>標籤</th><th>備註</th><th>記錄時間</th><th></th>
+      </tr></thead>
+      <tbody>${sales.map((s, i) => `
+        <tr>
+          <td class="text-mono" style="color:var(--text-muted);font-size:11px">${sales.length - i}</td>
+          <td class="text-mono" style="white-space:nowrap">${s.date}</td>
+          <td style="max-width:200px;font-size:11px">${s.products}</td>
+          <td><span class="pay-tag pay-${s.pay}">${payLabel(s.pay)}</span></td>
+          <td class="text-mono text-gold">${fmt(s.amount)}</td>
+          <td style="font-size:10px">${s.tags.map(t=>`<span class="tag-repeat" style="margin:1px">${t}</span>`).join('')}</td>
+          <td style="font-size:11px;color:var(--text-dim);max-width:160px">${s.note||'—'}</td>
+          <td style="font-size:10px;color:var(--text-muted);white-space:nowrap">${formatTimestamp(s.id)}</td>
+          <td><button class="btn btn-danger" style="padding:3px 8px;font-size:11px" onclick="deleteSale(${s.id})">✕</button></td>
+        </tr>
+      `).join('')}</tbody>
+    </table>`;
+  updateFilterSummary(sales, startDate, endDate, filterActive);
+}
+
+function formatTimestamp(id) {
+  if (!id) return '—';
+  const d = new Date(id);
+  if (isNaN(d.getTime())) return '—';
+  return d.toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+function updateFilterSummary(sales, start, end, active) {
+  const el = document.getElementById('filter-summary');
+  if (!el) return;
+  if (!active) { el.style.display = 'none'; return; }
+  const total = sales.reduce((a,b) => a + b.amount, 0);
+  el.style.display = 'block';
+  el.innerHTML = `<span style="color:var(--gold-light)">🔍 區間：${start || '—'} ~ ${end || '—'}</span>｜
+    <b class="text-mono">${sales.length}</b> 筆｜
+    合計 <b class="text-gold text-mono">${fmt(total)} 元</b>`;
+}
+
+function applyDateFilter() {
+  renderSalesTable();
+}
+
+function clearDateFilter() {
+  document.getElementById('filter-start').value = '';
+  document.getElementById('filter-end').value = '';
+  renderSalesTable();
+}
+
+function quickRange(type) {
+  const today = new Date();
+  const ymd = d => d.toISOString().split('T')[0];
+  let start, end = ymd(today);
+
+  if (type === 'today') { start = ymd(today); }
+  else if (type === 'yesterday') {
+    const y = new Date(today); y.setDate(y.getDate() - 1);
+    start = end = ymd(y);
+  }
+  else if (type === '7days') {
+    const s = new Date(today); s.setDate(s.getDate() - 6);
+    start = ymd(s);
+  }
+  else if (type === '15days') {
+    const s = new Date(today); s.setDate(s.getDate() - 14);
+    start = ymd(s);
+  }
+  else if (type === '30days') {
+    const s = new Date(today); s.setDate(s.getDate() - 29);
+    start = ymd(s);
+  }
+  else if (type === 'thisMonth') {
+    start = ymd(new Date(today.getFullYear(), today.getMonth(), 1));
+  }
+  else if (type === 'lastMonth') {
+    start = ymd(new Date(today.getFullYear(), today.getMonth() - 1, 1));
+    end = ymd(new Date(today.getFullYear(), today.getMonth(), 0));
+  }
+  else if (type === 'first15') {
+    start = ymd(new Date(today.getFullYear(), today.getMonth(), 1));
+    end = ymd(new Date(today.getFullYear(), today.getMonth(), 15));
+  }
+  else if (type === 'last15') {
+    start = ymd(new Date(today.getFullYear(), today.getMonth(), 16));
+    end = ymd(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+  }
+  document.getElementById('filter-start').value = start;
+  document.getElementById('filter-end').value = end;
+  renderSalesTable();
+}
+
+function payLabel(p) { return { cash:'現金', line:'Line Pay', full:'全盈', transfer:'匯款' }[p] || p; }
+
+// ══════════════════════════════════════════
+//  CUSTOMERS
+// ══════════════════════════════════════════
+function renderCustomers() {
+  // Rank
+  const cr = document.getElementById('customer-rank');
+  cr.innerHTML = REPEAT_CUSTOMERS_DATA.map((c, i) => `
+    <div class="result-row">
+      <span class="label">${i+1}. ${c.name}</span>
+      <span class="value"><span class="tag-repeat">${c.count}次</span></span>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);padding:0 0 8px 0">${c.fav}・${c.note}</div>
+  `).join('');
+
+  // Tags from new sales
+  const tagCounts = {};
+  state.sales.forEach(s => s.tags.forEach(t => tagCounts[t] = (tagCounts[t]||0)+1));
+  const ct = document.getElementById('customer-tags');
+  const entries = Object.entries(tagCounts).sort((a,b)=>b[1]-a[1]);
+  if (entries.length) {
+    ct.innerHTML = entries.map(([tag, cnt]) => `
+      <div class="result-row">
+        <span class="label">${tag}</span>
+        <span class="value text-mono">${cnt} 筆</span>
+      </div>
+    `).join('');
+  } else {
+    ct.innerHTML = '<div class="text-dim" style="font-size:12px;padding:12px">從新增銷售的標籤自動彙整</div>';
+  }
+
+  // Notes
+  const allNotes = state.sales.filter(s => s.note).map(s => ({ date: s.date, note: s.note, amount: s.amount }));
+  const cn = document.getElementById('customer-notes-list');
+  if (allNotes.length) {
+    cn.innerHTML = `<table class="sales-table">
+      <thead><tr><th>日期</th><th>備註</th><th>金額</th></tr></thead>
+      <tbody>${allNotes.reverse().map(n => `
+        <tr>
+          <td class="text-mono">${n.date}</td>
+          <td style="font-size:12px">${n.note}</td>
+          <td class="text-mono text-gold">${fmt(n.amount)}</td>
+        </tr>
+      `).join('')}</tbody>
+    </table>`;
+  } else {
+    cn.innerHTML = '<div class="empty-state"><div class="icon">👤</div>新增銷售時填寫備註，會自動記錄在這裡</div>';
+  }
+}
+
+// ══════════════════════════════════════════
+//  PRODUCT MANAGER
+// ══════════════════════════════════════════
+function renderProductChips() {
+  const c = document.getElementById('product-chips');
+  c.innerHTML = state.products.map(p =>
+    `<div class="chip" onclick="addProductChip('${p}',this)">${p}</div>`
+  ).join('');
+  renderProductManageList();
+}
+
+function toggleProductManager() {
+  const m = document.getElementById('product-manager');
+  m.style.display = m.style.display === 'none' ? 'block' : 'none';
+  if (m.style.display === 'block') renderProductManageList();
+}
+
+function renderProductManageList() {
+  const c = document.getElementById('product-manage-list');
+  if (!c) return;
+  c.innerHTML = state.products.map(p =>
+    `<div class="chip" style="background:rgba(192,57,43,0.1);border-color:rgba(192,57,43,0.3);color:#e74c3c" onclick="removeCustomProduct('${p}')">✕ ${p}</div>`
+  ).join('');
+}
+
+function addCustomProduct() {
+  const inp = document.getElementById('new-product-name');
+  const name = inp.value.trim();
+  if (!name) { toast('請輸入商品名稱', 'error'); return; }
+  if (state.products.includes(name)) { toast('商品已存在', 'error'); return; }
+  state.products.push(name);
+  saveState();
+  renderProductChips();
+  inp.value = '';
+  toast('✓ 已新增：' + name, 'success');
+  cloudPush('products', 'replace', state.products.map(n => ({ name: n })));
+}
+
+function removeCustomProduct(name) {
+  if (!confirm('確定要刪除「' + name + '」嗎？')) return;
+  state.products = state.products.filter(p => p !== name);
+  saveState();
+  renderProductChips();
+  toast('已刪除：' + name);
+  cloudPush('products', 'replace', state.products.map(n => ({ name: n })));
+}
+
+// ══════════════════════════════════════════
+//  CSV EXPORT
+// ══════════════════════════════════════════
+function exportSalesCSV() {
+  if (!state.sales.length) { toast('尚無銷售記錄可匯出', 'error'); return; }
+  const headers = ['日期','商品','付款方式','金額','客戶標籤','備註'];
+  const rows = [...state.sales].reverse().map(s => [
+    s.date,
+    '"' + (s.products || '').replace(/"/g, '""') + '"',
+    payLabel(s.pay),
+    s.amount,
+    '"' + (s.tags || []).join('、') + '"',
+    '"' + (s.note || '').replace(/"/g, '""') + '"'
+  ]);
+  const csv = '\ufeff' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const today = new Date().toISOString().split('T')[0];
+  a.href = url;
+  a.download = `COFeel銷售記錄_${today}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('✓ 已匯出 ' + state.sales.length + ' 筆記錄', 'success');
+}
+
+// ══════════════════════════════════════════
+//  CALC HISTORY
+// ══════════════════════════════════════════
+function saveCalcRecord() {
+  const name = document.getElementById('calc-name').value.trim();
+  const price = parseFloat(document.getElementById('calc-price').value);
+  if (!name || !price) { toast('請先填入生豆名稱與進價', 'error'); return; }
+
+  const rec = {
+    id: Date.now(),
+    date: new Date().toISOString().split('T')[0],
+    name: name,
+    price: price,
+    time: parseFloat(document.getElementById('calc-time').value) || 15,
+    batch: parseFloat(document.getElementById('calc-batch').value) || 1,
+    loss: parseFloat(document.getElementById('calc-loss').value) || 20,
+    costPerG: window._costPerG || 0,
+    sell225: parseFloat(document.getElementById('sell-225').value) || null,
+    sell450: parseFloat(document.getElementById('sell-450').value) || null,
+    pkg225: parseFloat(document.getElementById('pkg-225').value) || 7,
+    pkg450: parseFloat(document.getElementById('pkg-450').value) || 9,
+  };
+  if (rec.sell225) rec.margin225 = ((rec.sell225 - (rec.costPerG * 225 + rec.pkg225)) / rec.sell225 * 100).toFixed(1);
+  if (rec.sell450) rec.margin450 = ((rec.sell450 - (rec.costPerG * 450 + rec.pkg450)) / rec.sell450 * 100).toFixed(1);
+
+  state.calcHistory.unshift(rec);
+  saveState();
+  renderCalcHistory();
+  toast('✓ 試算記錄已儲存', 'success');
+  cloudPush('calc_history', 'add', rec);
+}
+
+function deleteCalcRecord(id) {
+  state.calcHistory = state.calcHistory.filter(r => r.id !== id);
+  saveState();
+  renderCalcHistory();
+  cloudPush('calc_history', 'delete', { id });
+}
+
+function loadCalcRecord(id) {
+  const r = state.calcHistory.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('calc-name').value = r.name;
+  document.getElementById('calc-price').value = r.price;
+  document.getElementById('calc-time').value = r.time;
+  document.getElementById('calc-batch').value = r.batch;
+  document.getElementById('calc-loss').value = r.loss;
+  document.getElementById('sell-225').value = r.sell225 || '';
+  document.getElementById('sell-450').value = r.sell450 || '';
+  document.getElementById('pkg-225').value = r.pkg225;
+  document.getElementById('pkg-450').value = r.pkg450;
+  calcCost();
+  toast('已載入記錄：' + r.name);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderCalcHistory() {
+  const c = document.getElementById('calc-history-container');
+  if (!c) return;
+  if (!state.calcHistory.length) {
+    c.innerHTML = '<div class="empty-state"><div class="icon">📋</div>尚無試算記錄</div>';
+    return;
+  }
+  c.innerHTML = `<table class="bean-table">
+    <thead><tr>
+      <th>日期</th><th>生豆名稱</th><th>進價</th><th>熟豆成本/克</th>
+      <th>半磅售價</th><th>半磅毛利</th><th>一磅售價</th><th>一磅毛利</th><th></th>
+    </tr></thead>
+    <tbody>${state.calcHistory.map(r => {
+      const m225 = r.margin225 ? parseFloat(r.margin225) : null;
+      const m450 = r.margin450 ? parseFloat(r.margin450) : null;
+      const cls225 = m225 === null ? '' : (m225 >= 50 ? 'text-green' : m225 >= 30 ? 'text-gold' : 'text-red');
+      const cls450 = m450 === null ? '' : (m450 >= 50 ? 'text-green' : m450 >= 30 ? 'text-gold' : 'text-red');
+      return `
+      <tr>
+        <td class="text-mono" style="font-size:12px">${r.date}</td>
+        <td>${r.name}</td>
+        <td class="text-mono">${r.price}</td>
+        <td class="text-mono text-gold">${r.costPerG.toFixed(4)}</td>
+        <td class="text-mono">${r.sell225 || '—'}</td>
+        <td class="text-mono ${cls225}">${r.margin225 ? r.margin225 + '%' : '—'}</td>
+        <td class="text-mono">${r.sell450 || '—'}</td>
+        <td class="text-mono ${cls450}">${r.margin450 ? r.margin450 + '%' : '—'}</td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-secondary" style="padding:4px 10px;font-size:11px" onclick="loadCalcRecord(${r.id})">載入</button>
+          <button class="btn btn-danger" style="padding:4px 10px;font-size:11px" onclick="deleteCalcRecord(${r.id})">✕</button>
+        </td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+// ══════════════════════════════════════════
+//  TRENDS / CHARTS
+// ══════════════════════════════════════════
+let _charts = {};
+
+function switchTrend(mode, el) {
+  state.currentTrendMode = mode;
+  document.querySelectorAll('#page-trends .chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  renderTrends();
+}
+
+function renderTrends() {
+  // Destroy old charts
+  Object.values(_charts).forEach(c => c && c.destroy());
+  _charts = {};
+
+  Chart.defaults.color = '#c4b498';
+  Chart.defaults.font.family = 'Noto Serif TC, serif';
+  Chart.defaults.borderColor = '#3d3328';
+
+  // Combine historical + new sales data
+  const mode = state.currentTrendMode;
+  const { labels, data } = aggregateRevenueData(mode);
+
+  // Revenue line chart
+  _charts.revenue = new Chart(document.getElementById('chart-revenue'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: '營業額（元）',
+        data,
+        borderColor: '#e8c96a',
+        backgroundColor: 'rgba(232,201,106,0.1)',
+        borderWidth: 2.5,
+        tension: 0.3,
+        fill: true,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        pointBackgroundColor: '#e8c96a',
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      responsive: true,
+      plugins: { legend: { labels: { color: '#f5ecd8', font: { size: 13 } } } },
+      scales: {
+        x: { grid: { color: 'rgba(77,67,56,0.4)' }, ticks: { color: '#c4b498' } },
+        y: { grid: { color: 'rgba(77,67,56,0.4)' }, ticks: { color: '#c4b498', callback: v => v.toLocaleString() + '元' } }
+      }
+    }
+  });
+
+  // Payment distribution (doughnut)
+  const totalCash = Object.values(HISTORY).reduce((s,h)=>s+h.cash,0);
+  const totalLine = Object.values(HISTORY).reduce((s,h)=>s+h.linepay,0);
+  const totalFull = Object.values(HISTORY).reduce((s,h)=>s+h.fullpay,0);
+  _charts.payment = new Chart(document.getElementById('chart-payment'), {
+    type: 'doughnut',
+    data: {
+      labels: ['現金', 'Line Pay', '全盈+Pay'],
+      datasets: [{
+        data: [totalCash, totalLine, totalFull],
+        backgroundColor: ['#8b5e3c', '#3da066', '#4da6ff'],
+        borderColor: '#1a1510',
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#f5ecd8', font: { size: 13 }, padding: 14 } },
+        tooltip: { callbacks: { label: ctx => ctx.label + ': ' + ctx.parsed.toLocaleString() + ' 元' } }
+      }
+    }
+  });
+
+  // Net income bar
+  const months = Object.keys(HISTORY);
+  _charts.net = new Chart(document.getElementById('chart-net'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: '營業額', data: months.map(m => HISTORY[m].revenue), backgroundColor: 'rgba(201,168,76,0.5)', borderColor: '#c9a84c', borderWidth: 1 },
+        { label: '淨收入', data: months.map(m => HISTORY[m].net), backgroundColor: 'rgba(61,160,102,0.5)', borderColor: '#3da066', borderWidth: 1 },
+      ]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#f5ecd8', font: { size: 13 } } } },
+      scales: {
+        x: { grid: { color: 'rgba(77,67,56,0.4)' }, ticks: { color: '#c4b498' } },
+        y: { grid: { color: 'rgba(77,67,56,0.4)' }, ticks: { color: '#c4b498', callback: v => (v/1000) + 'k' } }
+      }
+    }
+  });
+
+  // Insights
+  renderInsights();
+}
+
+function aggregateRevenueData(mode) {
+  // Historical: use month totals
+  const histLabels = Object.keys(HISTORY);
+  const histData = histLabels.map(m => HISTORY[m].revenue);
+
+  // New sales aggregated by mode
+  const sales = state.sales;
+  if (mode === 'month') {
+    const map = {};
+    sales.forEach(s => {
+      const ym = s.date.slice(0, 7);
+      map[ym] = (map[ym] || 0) + s.amount;
+    });
+    const labels = [...histLabels];
+    const data = [...histData];
+    Object.keys(map).sort().forEach(k => {
+      labels.push(k);
+      data.push(map[k]);
+    });
+    return { labels, data };
+  }
+  if (mode === 'week') {
+    const map = {};
+    sales.forEach(s => {
+      const d = new Date(s.date);
+      const onejan = new Date(d.getFullYear(), 0, 1);
+      const week = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
+      const k = d.getFullYear() + '-W' + String(week).padStart(2,'0');
+      map[k] = (map[k] || 0) + s.amount;
+    });
+    const labels = Object.keys(map).sort();
+    const data = labels.map(k => map[k]);
+    if (!labels.length) return { labels: ['尚無週資料'], data: [0] };
+    return { labels, data };
+  }
+  if (mode === 'day') {
+    const map = {};
+    sales.forEach(s => { map[s.date] = (map[s.date] || 0) + s.amount; });
+    const labels = Object.keys(map).sort();
+    const data = labels.map(k => map[k]);
+    if (!labels.length) return { labels: ['尚無日資料'], data: [0] };
+    return { labels, data };
+  }
+  return { labels: histLabels, data: histData };
+}
+
+function renderInsights() {
+  const months = Object.keys(HISTORY);
+  const revs = months.map(m => HISTORY[m].revenue);
+  const avg = revs.reduce((a,b)=>a+b,0) / revs.length;
+  const max = Math.max(...revs);
+  const min = Math.min(...revs);
+  const maxMonth = months[revs.indexOf(max)];
+  const minMonth = months[revs.indexOf(min)];
+  const latest = revs[revs.length - 1];
+  const prev = revs[revs.length - 2];
+  const trend = latest > prev ? '↑ 上升' : latest < prev ? '↓ 下降' : '→ 持平';
+  const trendColor = latest > prev ? 'text-green' : latest < prev ? 'text-red' : '';
+  const pct = prev ? ((latest - prev) / prev * 100).toFixed(1) : 0;
+
+  const netTotal = months.reduce((s, m) => s + HISTORY[m].net, 0);
+  const revTotal = months.reduce((s, m) => s + HISTORY[m].revenue, 0);
+  const netRate = (netTotal / revTotal * 100).toFixed(1);
+
+  document.getElementById('trend-insights').innerHTML = `
+    <div class="grid3">
+      <div class="result-box">
+        <div class="result-row"><span class="label">平均月營業額</span><span class="value text-gold">${fmt(avg)} 元</span></div>
+        <div class="result-row"><span class="label">最高月份</span><span class="value text-green">${maxMonth}：${fmt(max)}</span></div>
+        <div class="result-row"><span class="label">最低月份</span><span class="value text-red">${minMonth}：${fmt(min)}</span></div>
+      </div>
+      <div class="result-box">
+        <div class="result-row"><span class="label">最新月走勢</span><span class="value ${trendColor}">${trend} ${Math.abs(pct)}%</span></div>
+        <div class="result-row"><span class="label">4個月總營業額</span><span class="value text-mono">${fmt(revTotal)} 元</span></div>
+        <div class="result-row"><span class="label">4個月總淨收入</span><span class="value text-green">${fmt(netTotal)} 元</span></div>
+      </div>
+      <div class="result-box">
+        <div class="result-row highlight"><span class="label">整體淨收率</span><span class="value">${netRate}%</span></div>
+        <div class="result-row"><span class="label">現金佔比</span><span class="value text-mono">${(Object.values(HISTORY).reduce((s,h)=>s+h.cash,0)/revTotal*100).toFixed(1)}%</span></div>
+        <div class="result-row"><span class="label">電子支付佔比</span><span class="value text-mono">${(Object.values(HISTORY).reduce((s,h)=>s+h.linepay+h.fullpay,0)/revTotal*100).toFixed(1)}%</span></div>
+      </div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════
+//  CLOUD SYNC (Google Apps Script)
+// ══════════════════════════════════════════
+function updateSyncStatus(state, text, time) {
+  const el = document.getElementById('sync-status');
+  if (!el) return;
+  const icon = document.getElementById('sync-icon');
+  const txt = document.getElementById('sync-text');
+  const tm = document.getElementById('sync-time');
+  const colors = {
+    synced:   { icon: '🟢', color: 'var(--green-light)', border: 'var(--green)' },
+    syncing:  { icon: '🔄', color: 'var(--gold-light)', border: 'var(--gold-dim)' },
+    pending:  { icon: '🟡', color: '#e8c96a', border: 'var(--gold-dim)' },
+    error:    { icon: '🔴', color: '#e74c3c', border: 'var(--red)' },
+    offline:  { icon: '⚫', color: 'var(--text-dim)', border: 'var(--border)' },
+  };
+  const c = colors[state] || colors.offline;
+  icon.textContent = c.icon;
+  txt.textContent = text;
+  txt.style.color = c.color;
+  el.style.borderColor = c.border;
+  if (time) tm.textContent = time;
+}
+
+async function cloudPush(sheet, action, payload) {
+  // Queue item (for offline retry)
+  const item = { sheet, action, payload, queuedAt: Date.now() };
+  _pendingQueue.push(item);
+  localStorage.setItem('cf_pending', JSON.stringify(_pendingQueue));
+  updatePendingDisplay();
+
+  if (!navigator.onLine) {
+    updateSyncStatus('offline', '離線中', '上線後自動同步');
+    return;
+  }
+  flushQueue();
+}
+
+async function flushQueue() {
+  if (_syncing || !_pendingQueue.length) return;
+  _syncing = true;
+  updateSyncStatus('syncing', `同步中 (${_pendingQueue.length})`, '');
+
+  const queue = [..._pendingQueue];
+  const succeeded = [];
+
+  for (const item of queue) {
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        mode: 'cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: item.action, sheet: item.sheet, payload: item.payload })
+      });
+      const data = await res.json();
+      if (data.ok) succeeded.push(item);
+      else throw new Error(data.error);
+    } catch (e) {
+      console.error('Cloud push failed:', e);
+      break; // stop on first failure, retry later
+    }
+  }
+
+  // Remove succeeded from queue
+  _pendingQueue = _pendingQueue.filter(p => !succeeded.includes(p));
+  localStorage.setItem('cf_pending', JSON.stringify(_pendingQueue));
+  updatePendingDisplay();
+
+  _syncing = false;
+  _lastSyncTime = new Date();
+
+  if (_pendingQueue.length === 0) {
+    updateSyncStatus('synced', '☁️ 已同步', '最後同步：' + _lastSyncTime.toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'}));
+  } else {
+    updateSyncStatus('pending', `待同步 ${_pendingQueue.length} 筆`, '點擊重試');
+  }
+}
+
+async function syncPull(isInitial) {
+  if (_syncing) return;
+  if (!navigator.onLine) { updateSyncStatus('offline', '離線中', '上線後自動同步'); return; }
+  _syncing = true;
+  updateSyncStatus('syncing', '從雲端讀取中...', '');
+
+  try {
+    const res = await fetch(API_URL + '?t=' + Date.now());
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Unknown error');
+
+    const cloud = data.data;
+
+    // Merge strategy: cloud is source of truth for existing IDs; local pending queue items are preserved
+    const cloudSaleIds = new Set((cloud.sales || []).map(s => String(s.id)));
+    const localOnlyPending = _pendingQueue.filter(p =>
+      p.action === 'add' && p.sheet === 'sales' && !cloudSaleIds.has(String(p.payload.id))
+    ).map(p => p.payload);
+
+    state.sales = [...(cloud.sales || []).map(normalizeSale), ...localOnlyPending];
+    state.beans = cloud.beans || [];
+    state.calcHistory = (cloud.calc_history || []).map(r => ({
+      ...r,
+      costPerG: parseFloat(r.costPerG) || 0,
+      margin225: r.margin225 || null,
+      margin450: r.margin450 || null,
+    }));
+
+    if (cloud.products && cloud.products.length) {
+      state.products = cloud.products.map(p => p.name);
+    }
+
+    saveState();
+    renderSalesTable();
+    renderBeanList();
+    populateBeanSelect();
+    renderCalcHistory();
+    renderProductChips();
+    renderCustomers();
+
+    _syncing = false;
+    _lastSyncTime = new Date();
+
+    if (_pendingQueue.length) {
+      flushQueue();
+    } else {
+      updateSyncStatus('synced', '☁️ 已同步', '最後同步：' + _lastSyncTime.toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'}));
+    }
+
+    if (isInitial) {
+      toast(`☁️ 雲端已連線（${state.sales.length} 筆銷售）`, 'success');
+    }
+  } catch (err) {
+    console.error('Sync pull failed:', err);
+    _syncing = false;
+    updateSyncStatus('error', '同步失敗', '點擊重試');
+    if (isInitial) toast('⚠ 雲端連線失敗，使用本機資料', 'error');
+  }
+}
+
+function normalizeSale(s) {
+  return {
+    ...s,
+    id: Number(s.id) || s.id,
+    amount: parseFloat(s.amount) || 0,
+    tags: Array.isArray(s.tags) ? s.tags : (typeof s.tags === 'string' && s.tags.startsWith('[') ? JSON.parse(s.tags) : []),
+    date: typeof s.date === 'string' ? s.date : (s.date && s.date.toString ? s.date.toString().slice(0,10) : ''),
+  };
+}
+
+function updatePendingDisplay() {
+  const el = document.getElementById('pending-count');
+  if (el) {
+    el.textContent = _pendingQueue.length + ' 筆';
+    el.style.color = _pendingQueue.length ? '#e74c3c' : 'var(--green-light)';
+  }
+}
+
+async function manualSync() {
+  if (_syncing) { toast('同步中，請稍候'); return; }
+  if (_pendingQueue.length) {
+    await flushQueue();
+  }
+  await syncPull(false);
+  toast('✓ 手動同步完成', 'success');
+}
+
+function openGoogleSheet() {
+  window.open(SHEET_URL, '_blank');
+}
+
+// Re-sync when back online
+window.addEventListener('online', () => {
+  toast('網路已恢復，開始同步', 'success');
+  flushQueue();
+});
+window.addEventListener('offline', () => {
+  updateSyncStatus('offline', '離線中', '本機繼續記錄');
+});
+
+// ══════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════
+function fmt(n) { return Number(n).toLocaleString('zh-TW', {maximumFractionDigits:1}); }
+
+function saveState() {
+  localStorage.setItem('cf_beans', JSON.stringify(state.beans));
+  localStorage.setItem('cf_sales', JSON.stringify(state.sales));
+  localStorage.setItem('cf_calc_history', JSON.stringify(state.calcHistory));
+  localStorage.setItem('cf_products', JSON.stringify(state.products));
+}
+
+let _toastTimer;
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.className = '', 2500);
+}
+</script>
+</body>
+</html>

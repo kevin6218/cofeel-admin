@@ -433,12 +433,7 @@ body {
       <div class="grid2">
         <div class="card">
           <div class="card-title">月份選擇</div>
-          <div class="product-chips" id="month-tabs">
-            <div class="chip selected" onclick="selectMonth('1月',this)">1月</div>
-            <div class="chip" onclick="selectMonth('2月',this)">2月</div>
-            <div class="chip" onclick="selectMonth('3月',this)">3月</div>
-            <div class="chip" onclick="selectMonth('4月',this)">4月</div>
-          </div>
+          <div class="product-chips" id="month-tabs"></div>
           <div class="separator"></div>
           <div id="month-breakdown"></div>
         </div>
@@ -696,12 +691,8 @@ body {
           </div>
           <div id="filter-summary" style="margin-top:10px;font-size:13px;color:var(--text-dim);display:none"></div>
         </div>
-        <div class="tabs">
+        <div class="tabs" id="sales-month-tabs">
           <button class="tab-btn active" onclick="showSalesTab('all',this)">全部</button>
-          <button class="tab-btn" onclick="showSalesTab('jan',this)">1月</button>
-          <button class="tab-btn" onclick="showSalesTab('feb',this)">2月</button>
-          <button class="tab-btn" onclick="showSalesTab('mar',this)">3月</button>
-          <button class="tab-btn" onclick="showSalesTab('apr',this)">4月</button>
         </div>
         <div id="sales-table-container">
           <div class="empty-state"><div class="icon">💰</div>載入中...</div>
@@ -860,13 +851,25 @@ async function doLogin() {
   const u = document.getElementById('inp-user').value.trim();
   const p = document.getElementById('inp-pass').value;
   const errEl = document.getElementById('login-err');
+
+  // Anti brute-force: lock out after too many failures
+  const failData = JSON.parse(localStorage.getItem('cf_login_fails') || '{"count":0,"lockedUntil":0}');
+  const now = Date.now();
+  if (failData.lockedUntil > now) {
+    const mins = Math.ceil((failData.lockedUntil - now) / 60000);
+    errEl.textContent = `嘗試次數過多，請 ${mins} 分鐘後再試`;
+    errEl.style.color = 'var(--red)';
+    return;
+  }
+
   errEl.textContent = '驗證中...';
   errEl.style.color = 'var(--text-dim)';
 
   try {
     const inputHash = await sha256(p);
     if (u === CREDS_HASH.user && inputHash === CREDS_HASH.passHash) {
-      // Create session
+      // Reset fail counter
+      localStorage.removeItem('cf_login_fails');
       const session = {
         user: u,
         loginAt: Date.now(),
@@ -875,7 +878,16 @@ async function doLogin() {
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
       enterApp();
     } else {
-      errEl.textContent = '帳號或密碼錯誤';
+      // Increment failure count
+      failData.count++;
+      if (failData.count >= 5) {
+        failData.lockedUntil = now + 15 * 60 * 1000; // lock 15 mins
+        failData.count = 0;
+        errEl.textContent = '失敗 5 次，已鎖定 15 分鐘';
+      } else {
+        errEl.textContent = `帳號或密碼錯誤（${5 - failData.count} 次後鎖定）`;
+      }
+      localStorage.setItem('cf_login_fails', JSON.stringify(failData));
       errEl.style.color = 'var(--red)';
     }
   } catch (e) {
@@ -962,14 +974,19 @@ function selectMonth(m, el) {
 }
 
 function renderDashboard() {
+  // First, render the dynamic month tabs
+  renderDashboardMonthTabs();
+
+  // Combine HISTORY with live sales data
   const m = state.currentDashMonth;
-  const d = HISTORY[m];
+  const d = getMonthData(m);
   if (!d) return;
+
   document.getElementById('stat-monthly').innerHTML = fmt(d.revenue) + '<span class="stat-unit">元</span>';
   document.getElementById('stat-month-name').textContent = '2026年' + m;
   document.getElementById('stat-cash').innerHTML = fmt(d.cash) + '<span class="stat-unit">元</span>';
   document.getElementById('stat-linepay').textContent = 'Line Pay: ' + fmt(d.linepay);
-  document.getElementById('stat-count').innerHTML = '— <span class="stat-unit">筆</span>';
+  document.getElementById('stat-count').innerHTML = (d.count !== undefined ? d.count : '—') + ' <span class="stat-unit">筆</span>';
   document.getElementById('stat-expense').textContent = '支出: ' + fmt(Math.abs(d.expense)) + '元';
   const net = d.net;
   document.getElementById('stat-net').innerHTML = fmt(net) + '<span class="stat-unit">元</span>';
@@ -984,6 +1001,7 @@ function renderDashboard() {
     <div class="result-row highlight"><span class="label">營業額合計</span><span class="value">${fmt(d.revenue)} 元</span></div>
     <div class="result-row"><span class="label">支出合計</span><span class="value text-red text-mono">${fmt(Math.abs(d.expense))} 元</span></div>
     <div class="result-row highlight"><span class="label">淨收入</span><span class="value ${net>=0?'text-green':'text-red'}">${fmt(net)} 元</span></div>
+    ${d.source ? `<div style="font-size:11px;color:var(--text-muted);margin-top:8px;text-align:right">資料來源：${d.source}</div>` : ''}
   `;
 
   // Top products
@@ -1008,6 +1026,52 @@ function renderDashboard() {
         <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${c.note}</div>
       </div>
     `).join('') + `</div>`;
+}
+
+function getMonthData(monthLabel) {
+  // monthLabel is like "1月", "5月"
+  if (HISTORY[monthLabel]) {
+    return { ...HISTORY[monthLabel], source: 'Excel 歷史紀錄' };
+  }
+  // Compute from live sales
+  const num = monthLabel.match(/(\d+)/);
+  if (!num) return null;
+  const mm = String(num[1]).padStart(2, '0');
+  const ym = '2026-' + mm;
+  const sales = state.sales.filter(s => s.date && s.date.startsWith(ym));
+  if (!sales.length) return { revenue: 0, cash: 0, linepay: 0, fullpay: 0, expense: 0, net: 0, count: 0, source: '系統即時統計' };
+
+  const cash = sales.filter(s => s.pay === 'cash').reduce((a,b)=>a+b.amount, 0);
+  const linepay = sales.filter(s => s.pay === 'line').reduce((a,b)=>a+b.amount, 0);
+  const fullpay = sales.filter(s => s.pay === 'full').reduce((a,b)=>a+b.amount, 0);
+  const transfer = sales.filter(s => s.pay === 'transfer').reduce((a,b)=>a+b.amount, 0);
+  const revenue = cash + linepay + fullpay + transfer;
+  return {
+    revenue, cash, linepay, fullpay,
+    expense: 0,
+    net: revenue,
+    count: sales.length,
+    source: '系統即時統計（' + sales.length + ' 筆）'
+  };
+}
+
+function renderDashboardMonthTabs() {
+  const c = document.getElementById('month-tabs');
+  if (!c) return;
+  // Collect all year-months: HISTORY + sales data
+  const monthSet = new Set();
+  Object.keys(HISTORY).forEach(m => monthSet.add(m));
+  state.sales.forEach(s => {
+    if (s.date && s.date.startsWith('2026-')) {
+      const mm = parseInt(s.date.split('-')[1]);
+      monthSet.add(mm + '月');
+    }
+  });
+  // Sort by month number
+  const sorted = [...monthSet].sort((a,b) => parseInt(a) - parseInt(b));
+  c.innerHTML = sorted.map(m =>
+    `<div class="chip ${state.currentDashMonth===m?'selected':''}" onclick="selectMonth('${m}',this)">${m}</div>`
+  ).join('');
 }
 
 // ══════════════════════════════════════════
@@ -1257,18 +1321,44 @@ function deleteSale(id) {
 
 function showSalesTab(tab, el) {
   state.currentSalesTab = tab;
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#sales-month-tabs .tab-btn').forEach(b => b.classList.remove('active'));
   el.classList.add('active');
   renderSalesTable();
 }
 
+function renderMonthTabs() {
+  const c = document.getElementById('sales-month-tabs');
+  if (!c) return;
+  // Collect all unique year-month from sales data
+  const months = new Set();
+  state.sales.forEach(s => {
+    if (s.date && s.date.length >= 7) months.add(s.date.slice(0, 7));
+  });
+  // Also include historical months (HISTORY object)
+  Object.keys(HISTORY).forEach(m => {
+    // Convert "1月" -> "2026-01"
+    const num = m.match(/(\d+)/);
+    if (num) months.add('2026-' + String(num[1]).padStart(2, '0'));
+  });
+
+  const sorted = [...months].sort();
+  const currentTab = state.currentSalesTab;
+
+  c.innerHTML = `<button class="tab-btn ${currentTab==='all'?'active':''}" onclick="showSalesTab('all',this)">全部</button>` +
+    sorted.map(ym => {
+      const [y, m] = ym.split('-');
+      const label = parseInt(m) + '月';
+      return `<button class="tab-btn ${currentTab===ym?'active':''}" onclick="showSalesTab('${ym}',this)">${label}</button>`;
+    }).join('');
+}
+
 function renderSalesTable() {
+  renderMonthTabs();
   let sales = [...state.sales].reverse();
   const tab = state.currentSalesTab;
   if (tab !== 'all') {
-    const monthMap = { jan: '01', feb: '02', mar: '03', apr: '04' };
-    const mm = monthMap[tab];
-    sales = sales.filter(s => s.date && s.date.split('-')[1] === mm);
+    // tab format: 'YYYY-MM'
+    sales = sales.filter(s => s.date && s.date.startsWith(tab));
   }
 
   // Apply date range filter
@@ -1730,25 +1820,36 @@ function renderTrends() {
 }
 
 function aggregateRevenueData(mode) {
-  // Historical: use month totals
-  const histLabels = Object.keys(HISTORY);
-  const histData = histLabels.map(m => HISTORY[m].revenue);
-
-  // New sales aggregated by mode
   const sales = state.sales;
+
   if (mode === 'month') {
+    // Merge HISTORY + actual sales by year-month
     const map = {};
+    // Start with HISTORY (assume year 2026)
+    Object.keys(HISTORY).forEach(m => {
+      const num = m.match(/(\d+)/);
+      if (num) {
+        const ym = '2026-' + String(num[1]).padStart(2,'0');
+        map[ym] = HISTORY[m].revenue;
+      }
+    });
+    // Add live sales: replace HISTORY value if same month has live data
+    const liveByMonth = {};
     sales.forEach(s => {
+      if (!s.date) return;
       const ym = s.date.slice(0, 7);
-      map[ym] = (map[ym] || 0) + s.amount;
+      liveByMonth[ym] = (liveByMonth[ym] || 0) + s.amount;
     });
-    const labels = [...histLabels];
-    const data = [...histData];
-    Object.keys(map).sort().forEach(k => {
-      labels.push(k);
-      data.push(map[k]);
+    // Live data takes priority for any month it covers
+    Object.keys(liveByMonth).forEach(ym => {
+      map[ym] = liveByMonth[ym];
     });
-    return { labels, data };
+
+    const labels = Object.keys(map).sort();
+    const data = labels.map(k => map[k]);
+    // Display label as "1月", "5月" etc
+    const displayLabels = labels.map(l => parseInt(l.split('-')[1]) + '月');
+    return { labels: displayLabels, data };
   }
   if (mode === 'week') {
     const map = {};
@@ -1772,7 +1873,7 @@ function aggregateRevenueData(mode) {
     if (!labels.length) return { labels: ['尚無日資料'], data: [0] };
     return { labels, data };
   }
-  return { labels: histLabels, data: histData };
+  return { labels: [], data: [] };
 }
 
 function renderInsights() {

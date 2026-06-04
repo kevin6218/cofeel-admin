@@ -4,28 +4,28 @@
    <link rel="stylesheet" href="theme.css">
 ═══════════════════════════════════════════════════ */
 
-/* ── 覆蓋 CSS 變數：暗色 → 亮色高對比 ── */
+/* ── CSS 變數：純白底 + 極深文字 → 最大對比 v2 ── */
 :root {
-  --bg:           #f2ede4;   /* 米白大背景 */
-  --surface:      #ffffff;   /* 卡片白底 */
-  --surface2:     #f8f4ee;   /* 淺米色 */
-  --surface3:     #f0e9d8;   /* 稍深米色 */
-  --border:       #ddd0b0;   /* 暖色邊框 */
-  --border-light: #c8b888;   /* 稍深邊框 */
-  --gold:         #7a4f1e;   /* 深棕主色 */
-  --gold-light:   #a06828;   /* 中棕 */
-  --gold-dim:     #c8a060;   /* 金黃 */
-  --cream:        #1a0e00;   /* 極深棕（主文字） */
-  --cream-dim:    #4a3010;   /* 深棕（次文字） */
-  --red:          #c62828;
-  --green:        #2e7d32;
-  --green-light:  #388e3c;
-  --text:         #1a0e00;   /* 主文字：深棕近黑 */
-  --text-dim:     #4a3010;   /* 次文字：深棕 */
-  --text-muted:   #7a5c28;   /* 淡化文字：中棕 */
-  --accent:       #8b5e3c;
-  --accent-light: #b87830;
-  --shadow:       0 2px 10px rgba(0,0,0,0.10);
+  --bg:           #f0ebe0;   /* 暖米白背景 */
+  --surface:      #ffffff;   /* 卡片純白 */
+  --surface2:     #f5f0e8;   /* 淺米 */
+  --surface3:     #ede4d0;   /* 稍深米 */
+  --border:       #b8a070;   /* ★ 更深邊框，更清晰 */
+  --border-light: #a08050;   /* 更深 */
+  --gold:         #4a2800;   /* ★ 極深棕，主色調更重 */
+  --gold-light:   #7a4f1e;   /* 深棕 */
+  --gold-dim:     #a06828;   /* 中棕金 */
+  --cream:        #0a0500;   /* 近黑 */
+  --cream-dim:    #200e00;
+  --red:          #8b0000;   /* ★ 深紅更強烈 */
+  --green:        #145214;   /* ★ 深綠更強烈 */
+  --green-light:  #1b5e20;
+  --text:         #0a0500;   /* ★ 近黑主文字 */
+  --text-dim:     #200e00;   /* ★ 深棕次文字 */
+  --text-muted:   #5c3a10;   /* 中棕，提高對比 */
+  --accent:       #6b3a0f;
+  --accent-light: #8b5020;
+  --shadow:       0 2px 8px rgba(0,0,0,0.14);
   --radius:       8px;
 }
 
@@ -367,6 +367,73 @@ select option { background: var(--surface) !important; color: var(--text) !impor
   border: none; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; margin-bottom: 4px;
 }
 #page-report .r-refresh-btn:hover { background: var(--gold-light); }
+
+/* ── 報告頁新 KPI 類型 ── */
+#page-report .r-kpi.r-warn   { border-top: 4px solid #b71c1c; }
+#page-report .r-kpi.r-warn .r-kpi-value { color: #b71c1c; }
+#page-report .r-kpi.r-profit { border-top: 4px solid #145214; }
+#page-report .r-kpi.r-profit .r-kpi-value { color: #145214; }
+
+/* ── 全域對比度強化補丁 ── */
+/* KPI 數值顏色加深 */
+.kpi-value, .stat-value   { color: var(--gold) !important; font-weight: 900 !important; }
+.kpi-label, .stat-label   { color: var(--text-muted) !important; font-size: 11px !important; font-weight: 700 !important; letter-spacing: 0.5px !important; }
+
+/* 表格更清晰 */
+tbody td { color: var(--text) !important; font-size: 13px !important; }
+thead th  { background: #ede4d0 !important; color: var(--text-dim) !important; font-weight: 800 !important; font-size: 11px !important; }
+
+/* 卡片邊框加重 */
+.card, .card-section, .quick-sale, .kpi-card {
+  border: 1.5px solid var(--border) !important;
+}
+
+/* section 標題加深 */
+.section-title, h2, h3 {
+  color: var(--gold) !important;
+  font-weight: 800 !important;
+}
+
+/* 頁面標題 */
+.page-title { color: var(--gold) !important; font-weight: 900 !important; }
+
+/* 金額高亮 */
+[class*="amount"], [class*="total"], [class*="revenue"] {
+  color: var(--gold) !important;
+  font-weight: 900 !important;
+}
+
+/* 正數/負數顏色 */
+.text-green, [class*="positive"] { color: var(--green) !important; font-weight: 700 !important; }
+.text-red,   [class*="negative"] { color: var(--red)   !important; font-weight: 700 !important; }
+
+/* 輸入欄位邊框更明顯 */
+.form-group input,
+.form-group select,
+.form-group textarea {
+  border: 1.5px solid var(--border-light) !important;
+  color: var(--text) !important;
+}
+
+/* 按鈕對比 */
+.btn-primary, button.primary {
+  background: var(--gold) !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  border: none !important;
+}
+.btn-primary:hover { background: var(--gold-light) !important; }
+
+/* Nav button active 更明顯 */
+.nav-btn.active {
+  background: #f5c842 !important;
+  color: #0a0500 !important;
+  font-weight: 800 !important;
+  border-left: 4px solid #f5c842 !important;
+}
+
+/* sidebar nav hover */
+.nav-btn:hover { background: #2c1a06 !important; color: #f5c842 !important; }
 
 @media (max-width: 768px) {
   #page-report .r-kpi-grid { grid-template-columns: repeat(2,1fr); }

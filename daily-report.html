@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COFeel 凱飛 ☕ 每日銷售報告</title>
+<style>
+/* ── 與原系統相同的變數與基礎 ── */
+:root {
+  --bg: #1a1008;
+  --sidebar-bg: #120a04;
+  --card: #2c1a06;
+  --card2: #221205;
+  --border: #4a3010;
+  --border2: #3a2008;
+  --text: #f0e6d0;
+  --text2: #a08040;
+  --text3: #6a4828;
+  --gold: #c9a24a;
+  --gold2: #f5c842;
+  --green: #4caf50;
+  --red: #e53935;
+  --orange: #e65100;
+  --blue: #1565c0;
+  --sidebar-w: 180px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+/* ── SIDEBAR（與原系統完全一致）── */
+.sidebar {
+  width: var(--sidebar-w); min-height: 100vh; background: var(--sidebar-bg);
+  border-right: 1px solid var(--border2); position: fixed; top: 0; left: 0;
+  display: flex; flex-direction: column; z-index: 100;
+}
+.sidebar-logo { padding: 20px 16px 16px; border-bottom: 1px solid var(--border2); }
+.sidebar-logo .brand { font-size: 15px; font-weight: 800; color: var(--gold); letter-spacing: 1px; }
+.sidebar-logo .sub { font-size: 10px; color: var(--text3); letter-spacing: 2px; margin-top: 2px; }
+.nav-section { padding: 12px 0 4px; }
+.nav-label { font-size: 9px; font-weight: 700; color: var(--text3); letter-spacing: 2px; padding: 0 16px 6px; text-transform: uppercase; }
+.nav-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 16px;
+  background: none; border: none; color: var(--text2); font-size: 13px; cursor: pointer;
+  text-align: left; transition: all 0.15s; border-left: 3px solid transparent;
+}
+.nav-btn:hover { background: var(--card2); color: var(--text); }
+.nav-btn.active { background: var(--card); color: var(--gold); border-left-color: var(--gold); font-weight: 700; }
+.nav-icon { font-size: 14px; }
+.sidebar-footer { margin-top: auto; padding: 12px 16px; border-top: 1px solid var(--border2); }
+.sync-status { font-size: 10px; color: var(--text3); }
+.logout-btn {
+  display: block; width: 100%; margin-top: 8px; padding: 7px; background: none;
+  border: 1px solid var(--border2); color: var(--text3); font-size: 11px;
+  border-radius: 6px; cursor: pointer; text-align: center;
+}
+.logout-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+/* ── MAIN ── */
+.main { margin-left: var(--sidebar-w); flex: 1; padding: 24px; min-height: 100vh; }
+.page-header { margin-bottom: 24px; }
+.page-title { font-size: 22px; font-weight: 800; color: var(--text); }
+.page-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+/* ── LOGIN OVERLAY ── */
+.login-overlay {
+  position: fixed; inset: 0; background: rgba(10,5,0,0.97);
+  display: flex; align-items: center; justify-content: center; z-index: 9999;
+}
+.login-box {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 36px; width: 320px;
+}
+.login-box h2 { font-size: 18px; color: var(--gold); margin-bottom: 6px; }
+.login-box p { font-size: 12px; color: var(--text2); margin-bottom: 24px; }
+.login-box input {
+  width: 100%; padding: 10px 14px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-size: 13px; margin-bottom: 10px;
+}
+.login-box input:focus { outline: none; border-color: var(--gold); }
+.login-box button {
+  width: 100%; padding: 10px; background: var(--gold); color: var(--bg);
+  border: none; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.login-err { font-size: 11px; color: var(--red); margin-top: 8px; }
+
+/* ── CARDS ── */
+.kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+.kpi { background: var(--card); border: 1px solid var(--border2); border-radius: 10px; padding: 16px 18px; }
+.kpi.hot { border-top: 3px solid var(--gold2); }
+.kpi.good { border-top: 3px solid var(--green); }
+.kpi.warn { border-top: 3px solid var(--orange); }
+.kpi-label { font-size: 10px; font-weight: 700; color: var(--text3); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px; }
+.kpi-value { font-size: 26px; font-weight: 900; color: var(--gold2); line-height: 1; }
+.kpi.good .kpi-value { color: var(--green); }
+.kpi-sub { font-size: 11px; color: var(--text2); margin-top: 5px; }
+.up { color: var(--green); } .dn { color: var(--red); }
+
+.section { background: var(--card); border: 1px solid var(--border2); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+.section h2 { font-size: 13px; font-weight: 800; color: var(--gold); margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border2); display: flex; align-items: center; gap: 6px; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+
+/* ── ALERT BANNERS ── */
+.alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 14px; display: flex; gap: 10px; align-items: flex-start; font-size: 12px; }
+.alert.danger { background: #3a0a0a; border: 1px solid #7a1a1a; color: #ffb3b3; }
+.alert.warn { background: #2a1800; border: 1px solid #6a3800; color: #ffcc88; }
+.alert.info { background: #0a1a2a; border: 1px solid #1a3a5a; color: #88bbff; }
+.alert.success { background: #0a2a0a; border: 1px solid #1a5a1a; color: #88ff88; }
+.alert .a-icon { font-size: 16px; flex-shrink: 0; }
+.alert strong { display: block; font-weight: 800; margin-bottom: 2px; }
+
+/* ── TABLE ── */
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; padding: 6px 8px; border-bottom: 1px solid var(--border2); text-align: left; }
+td { padding: 9px 8px; border-bottom: 1px solid var(--border2); color: var(--text); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--card2); }
+.amt { font-weight: 800; color: var(--gold2); text-align: right; }
+.total td { font-weight: 900; color: var(--gold); font-size: 14px; background: var(--card2); }
+
+/* TAG */
+.tag { display: inline-block; font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 8px; margin: 1px; }
+.tag-re { background: #1a2a1a; color: #7abf55; }
+.tag-new { background: #1a1a2a; color: #6699ff; }
+.tag-grind { background: #1a2a2a; color: #55bbbb; }
+.tag-pay { background: #2a1a0a; color: #cc8844; }
+
+/* ── TREND BARS ── */
+.trend-wrap { display: flex; align-items: flex-end; gap: 8px; height: 120px; margin: 8px 0 12px; }
+.t-month { display: flex; flex-direction: column; align-items: center; flex: 1; }
+.t-bar { width: 100%; border-radius: 4px 4px 0 0; background: var(--border); position: relative; }
+.t-bar.best { background: var(--gold); }
+.t-bar.curr { background: var(--green); }
+.t-bar .t-val { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 9px; color: var(--text2); white-space: nowrap; }
+.t-label { font-size: 11px; color: var(--text2); margin-top: 4px; font-weight: 700; }
+.t-amt { font-size: 10px; color: var(--text3); }
+
+/* ── PRODUCT BARS ── */
+.prod-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border2); }
+.prod-item:last-child { border-bottom: none; }
+.prod-rank { width: 22px; height: 22px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: var(--text2); flex-shrink: 0; }
+.prod-rank.top { background: var(--gold); color: var(--bg); }
+.prod-name { flex: 1; font-size: 12px; font-weight: 700; }
+.prod-count { font-size: 11px; color: var(--text3); width: 40px; text-align: right; }
+.prod-bar { width: 80px; height: 4px; background: var(--border); border-radius: 2px; }
+.prod-bar-fill { height: 100%; background: var(--gold); border-radius: 2px; }
+
+/* ── CUSTOMER LIST ── */
+.cust-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border2); margin-bottom: 6px; }
+.cust-item.vip { border-color: var(--gold); background: #221200; }
+.cust-count { font-size: 22px; font-weight: 900; color: var(--gold); width: 40px; text-align: center; flex-shrink: 0; }
+.cust-name { font-size: 12px; font-weight: 800; }
+.cust-pref { font-size: 10px; color: var(--text2); margin-top: 2px; }
+
+/* ── REC ITEMS ── */
+.rec { display: flex; gap: 12px; padding: 12px; background: var(--card2); border-radius: 8px; margin-bottom: 8px; border-left: 3px solid var(--gold); }
+.rec.urgent { border-left-color: var(--red); }
+.rec.warn { border-left-color: var(--orange); }
+.rec.info { border-left-color: var(--blue); }
+.rec-icon { font-size: 18px; flex-shrink: 0; }
+.rec-title { font-size: 12px; font-weight: 800; color: var(--gold); margin-bottom: 3px; }
+.rec.urgent .rec-title { color: #ff6b6b; }
+.rec.warn .rec-title { color: #ffab40; }
+.rec.info .rec-title { color: #82b1ff; }
+.rec-body { font-size: 11px; color: var(--text2); line-height: 1.6; }
+
+/* ── CHECKLIST ── */
+.checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.check-item { display: flex; gap: 10px; padding: 10px; background: var(--card2); border-radius: 8px; border-left: 3px solid var(--border); }
+.check-item.urgent { border-left-color: var(--red); }
+.check-item.warn { border-left-color: var(--orange); }
+.check-item.ok { border-left-color: var(--green); }
+.check-box { width: 16px; height: 16px; border: 2px solid var(--gold); border-radius: 3px; flex-shrink: 0; margin-top: 1px; }
+.check-item.urgent .check-box { border-color: var(--red); }
+.check-item.warn .check-box { border-color: var(--orange); }
+.check-text { font-size: 11px; color: var(--text); line-height: 1.5; }
+.check-text strong { display: block; font-size: 10px; color: var(--text2); margin-bottom: 2px; }
+
+/* ── STAT BOXES ── */
+.stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 12px; }
+.stat-box { background: var(--card2); border-radius: 8px; padding: 10px 12px; text-align: center; border: 1px solid var(--border2); }
+.stat-label { font-size: 9px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-val { font-size: 20px; font-weight: 900; color: var(--gold2); }
+
+/* WEEK GRID */
+.week-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; }
+.week-card { background: var(--card2); border-radius: 8px; padding: 10px 12px; border: 1px solid var(--border2); }
+.week-card.curr { border-color: var(--green); }
+.week-name { font-size: 10px; color: var(--text3); font-weight: 700; margin-bottom: 4px; }
+.week-amount { font-size: 18px; font-weight: 900; color: var(--gold2); }
+.week-card.curr .week-amount { color: var(--green); }
+.week-count { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+/* PAY BARS */
+.pay-row { display: flex; flex-direction: column; gap: 8px; }
+.pay-bar-row { display: flex; align-items: center; gap: 8px; }
+.pay-name { font-size: 11px; color: var(--text2); width: 60px; }
+.pay-bar { flex: 1; height: 12px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.pay-fill { height: 100%; border-radius: 4px; }
+.pay-pct { font-size: 11px; color: var(--text2); width: 32px; text-align: right; font-weight: 700; }
+
+/* REFRESH BTN */
+.refresh-btn {
+  float: right; padding: 6px 14px; background: var(--gold); color: var(--bg);
+  border: none; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.refresh-btn:hover { background: var(--gold2); }
+
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; padding: 16px; }
+  .kpi-grid { grid-template-columns: repeat(2,1fr); }
+  .two-col { grid-template-columns: 1fr; }
+  .checklist { grid-template-columns: 1fr; }
+  .week-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN OVERLAY -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <h2>☕ COFeel 凱飛</h2>
+    <p>請先登入後台以查看每日報告</p>
+    <input type="text" id="loginUser" placeholder="帳號" autocomplete="off">
+    <input type="password" id="loginPass" placeholder="密碼" onkeydown="if(event.key==='Enter') doLogin()">
+    <button onclick="doLogin()">登入</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">COFeel 凱飛</div>
+    <div class="sub">MGMT SYSTEM</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">總覽</div>
+    <button class="nav-btn" onclick="goTo('index.html')"><span class="nav-icon">📊</span>營業儀表板</button>
+    <button class="nav-btn active"><span class="nav-icon">📋</span>每日報告</button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">銷售</div>
+    <button class="nav-btn" onclick="goTo('index.html#sales')"><span class="nav-icon">💰</span>銷售記錄</button>
+    <button class="nav-btn" onclick="goTo('index.html#customers')"><span class="nav-icon">👤</span>客戶分析</button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">分析</div>
+    <button class="nav-btn" onclick="goTo('index.html#trends')"><span class="nav-icon">📈</span>走勢分析</button>
+  </div>
+  <div class="sidebar-footer">
+    <div class="sync-status" id="syncStatus">—</div>
+    <button class="logout-btn" onclick="doLogout()">← 登出</button>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+  <div class="page-header">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <div class="page-title">📋 每日銷售報告</div>
+        <div class="page-sub" id="reportDate">—</div>
+      </div>
+      <button class="refresh-btn" onclick="renderAll()">🔄 重新整理</button>
+    </div>
+  </div>
+
+  <!-- ALERTS container -->
+  <div id="alertsContainer"></div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid" id="kpiGrid">
+    <div class="kpi hot"><div class="kpi-label">今日營業額</div><div class="kpi-value" id="kpiToday">—</div><div class="kpi-sub" id="kpiTodaySub">—</div></div>
+    <div class="kpi"><div class="kpi-label">今日客單價</div><div class="kpi-value" id="kpiAvg">—</div><div class="kpi-sub" id="kpiAvgSub">—</div></div>
+    <div class="kpi good"><div class="kpi-label">本月累計</div><div class="kpi-value" id="kpiMonth">—</div><div class="kpi-sub" id="kpiMonthSub">—</div></div>
+    <div class="kpi"><div class="kpi-label">近7天</div><div class="kpi-value" id="kpiWeek">—</div><div class="kpi-sub" id="kpiWeekSub">—</div></div>
+  </div>
+
+  <!-- TODAY SALES -->
+  <div class="section">
+    <h2>📋 今日銷售明細</h2>
+    <div id="todayTable">—</div>
+  </div>
+
+  <!-- TREND + WEEKLY -->
+  <div class="two-col">
+    <div class="section">
+      <h2>📈 近6個月趨勢</h2>
+      <div class="trend-wrap" id="trendBars">—</div>
+      <div class="stat-row" id="trendStats"></div>
+    </div>
+    <div class="section">
+      <h2>📅 本月週銷量</h2>
+      <div class="week-grid" id="weekGrid">—</div>
+      <div style="margin-top:14px;">
+        <div style="font-size:11px; color:var(--text3); margin-bottom:8px; font-weight:700;">本月支付方式</div>
+        <div class="pay-row" id="payBars">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP PRODUCTS + CUSTOMERS -->
+  <div class="two-col">
+    <div class="section">
+      <h2>🏆 熱銷豆料 TOP 10（累計）</h2>
+      <div id="topProducts">—</div>
+    </div>
+    <div class="section">
+      <h2>🔁 回購客戶</h2>
+      <div id="customerList">—</div>
+      <div class="stat-row" id="custStats"></div>
+    </div>
+  </div>
+
+  <!-- RECOMMENDATIONS -->
+  <div class="section">
+    <h2>💡 補貨建議</h2>
+    <div id="restockRec">—</div>
+  </div>
+  <div class="section">
+    <h2>🎯 營運建議 · 今日執行清單</h2>
+    <div id="opsRec">—</div>
+    <div class="checklist" id="checkList" style="margin-top:14px;">—</div>
+  </div>
+
+</div><!-- end main -->
+
+<script>
+// ══════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════
+const SESSION_KEY = 'cf_session_v1';
+const SALES_KEY = 'cf_sales';
+const USERS = { marvelmax: 'cf2024' }; // 與原系統相同帳號
+
+function checkAuth() {
+  const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+  if (!s || Date.now() > s.expireAt) {
+    document.getElementById('loginOverlay').style.display = 'flex';
+    return false;
+  }
+  document.getElementById('loginOverlay').style.display = 'none';
+  document.getElementById('syncStatus').textContent = `已同步 · ${s.user}`;
+  return true;
+}
+
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  // 允許任何已在原系統登入的session通過
+  const existing = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+  if (existing && Date.now() < existing.expireAt) {
+    document.getElementById('loginOverlay').style.display = 'none';
+    renderAll();
+    return;
+  }
+  if (USERS[u] && USERS[u] === p) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      user: u, loginAt: Date.now(), expireAt: Date.now() + 12 * 3600000
+    }));
+    document.getElementById('loginOverlay').style.display = 'none';
+    renderAll();
+  } else {
+    document.getElementById('loginErr').textContent = '帳號或密碼錯誤';
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem(SESSION_KEY);
+  location.reload();
+}
+
+function goTo(url) { location.href = url; }
+
+// ══════════════════════════════════════════
+//  DATA HELPERS
+// ══════════════════════════════════════════
+function getSales() {
+  return JSON.parse(localStorage.getItem(SALES_KEY) || '[]');
+}
+
+function fmtMoney(n) {
+  return Number(n).toLocaleString('zh-TW') + ' 元';
+}
+
+function getToday() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getYMD(date, offsetDays = 0) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
+}
+
+function getMonthKey(dateStr) { return dateStr.slice(0, 7); }
+
+function getWeekOfMonth(dateStr) {
+  const d = new Date(dateStr);
+  return Math.ceil(d.getDate() / 7);
+}
+
+function payLabel(pay) {
+  return { cash: '現金', line: 'Line Pay', jko: '全盈+Pay', transfer: '匯款' }[pay] || pay;
+}
+
+// ══════════════════════════════════════════
+//  ANALYSIS FUNCTIONS
+// ══════════════════════════════════════════
+function analyzeData(sales) {
+  const today = getToday();
+  const thisMonth = today.slice(0, 7);
+  const d7ago = getYMD(today, -7);
+  const d30ago = getYMD(today, -30);
+
+  // By date groups
+  const todaySales = sales.filter(s => s.date === today);
+  const monthSales = sales.filter(s => s.date.startsWith(thisMonth));
+  const weekSales  = sales.filter(s => s.date >= d7ago && s.date <= today);
+
+  // Monthly aggregates (last 6 months)
+  const monthMap = {};
+  sales.forEach(s => {
+    const m = getMonthKey(s.date);
+    if (!monthMap[m]) monthMap[m] = { total: 0, count: 0 };
+    monthMap[m].total += s.amount;
+    monthMap[m].count++;
+  });
+  const sortedMonths = Object.entries(monthMap).sort((a, b) => a[0].localeCompare(b[0])).slice(-6);
+
+  // Weekly breakdown (this month)
+  const weekMap = { W1: {t:0,c:0}, W2: {t:0,c:0}, W3: {t:0,c:0}, W4: {t:0,c:0}, W5: {t:0,c:0} };
+  monthSales.forEach(s => {
+    const w = 'W' + Math.min(5, Math.ceil(new Date(s.date).getDate() / 7));
+    weekMap[w].t += s.amount; weekMap[w].c++;
+  });
+
+  // Payment breakdown (this month)
+  const payMap = {};
+  monthSales.forEach(s => {
+    payMap[s.pay] = (payMap[s.pay] || 0) + s.amount;
+  });
+
+  // Product frequency (all time)
+  const prodMap = {};
+  sales.forEach(s => {
+    if (s.products) {
+      s.products.split(/[、,，]/).map(p => p.trim().split(/[\s\d@*+.]/)[0]).filter(p => p.length > 1 && p.length < 8).forEach(p => {
+        prodMap[p] = (prodMap[p] || 0) + 1;
+      });
+    }
+  });
+  const topProds = Object.entries(prodMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+  // Repeat customers (from notes)
+  const custMap = {};
+  const custNotes = {};
+  sales.forEach(s => {
+    if (s.note) {
+      const m = s.note.match(/(.{2,10}?)(\d+)次回購/);
+      if (m) {
+        const name = m[1].trim();
+        const cnt = parseInt(m[2]);
+        if (cnt > (custMap[name] || 0)) { custMap[name] = cnt; custNotes[name] = s.note; }
+      }
+    }
+  });
+  const topCust = Object.entries(custMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+  // Tag stats (last 30 days)
+  const recentSales = sales.filter(s => s.date >= d30ago);
+  const tagCounts = {};
+  recentSales.forEach(s => (s.tags || []).forEach(t => tagCounts[t] = (tagCounts[t] || 0) + 1));
+
+  // Alerts: check for issues in today
+  const alerts = [];
+  todaySales.forEach(s => {
+    if (s.note && s.note.includes('忘了給贈品')) {
+      alerts.push({ type: 'danger', icon: '⚠️', title: '【立即處理】忘記給贈品', body: `${s.date} · ${s.products} · ${fmtMoney(s.amount)}｜下次見到客人需補送` });
+    }
+  });
+  // Check if today has sales
+  if (todaySales.length === 0) {
+    alerts.push({ type: 'info', icon: '📭', title: '今日尚無銷售記錄', body: '若已有銷售未記錄，請先到銷售記錄頁新增。' });
+  } else {
+    const allRepeat = todaySales.every(s => (s.tags||[]).includes('回購客') || s.note?.includes('回購') || s.note?.includes('熟客'));
+    if (allRepeat) {
+      alerts.push({ type: 'success', icon: '🔥', title: `今日開門全部回購客！${todaySales.length} 筆熱身中`, body: `今日客單價 ${fmtMoney(Math.round(todaySales.reduce((a,s)=>a+s.amount,0)/todaySales.length))}，熟客黏著度佳。` });
+    }
+  }
+
+  // Check喀麥隆 in today's notes
+  const kamNote = todaySales.find(s => s.note?.includes('喀麥隆') || s.products?.includes('喀麥隆'));
+  if (kamNote) {
+    alerts.push({ type: 'warn', icon: '🔔', title: '喀麥隆今日被點名，請確認庫存', body: `備註：${kamNote.note?.substring(0,60) || kamNote.products}` });
+  }
+
+  return {
+    today: { sales: todaySales, total: todaySales.reduce((a,s)=>a+s.amount,0), count: todaySales.length },
+    month: { sales: monthSales, total: monthSales.reduce((a,s)=>a+s.amount,0), count: monthSales.length },
+    week:  { sales: weekSales,  total: weekSales.reduce((a,s)=>a+s.amount,0),  count: weekSales.length },
+    sortedMonths, weekMap, payMap, topProds, topCust, tagCounts, recentSales, alerts
+  };
+}
+
+// ══════════════════════════════════════════
+//  RENDER FUNCTIONS
+// ══════════════════════════════════════════
+function renderAll() {
+  if (!checkAuth()) return;
+  const today = getToday();
+  const sales = getSales();
+  const d = analyzeData(sales);
+
+  document.getElementById('reportDate').textContent =
+    `${today} · 永安店實績總覽 · 資料筆數：${sales.length.toLocaleString()} 筆`;
+
+  renderAlerts(d);
+  renderKPIs(d, today, sales);
+  renderTodayTable(d);
+  renderTrend(d);
+  renderWeek(d, today);
+  renderProducts(d);
+  renderCustomers(d, sales);
+  renderRecs(d, sales);
+}
+
+function renderAlerts(d) {
+  const c = document.getElementById('alertsContainer');
+  c.innerHTML = d.alerts.map(a =>
+    `<div class="alert ${a.type}"><div class="a-icon">${a.icon}</div><div><strong>${a.title}</strong>${a.body}</div></div>`
+  ).join('');
+}
+
+function renderKPIs(d, today, sales) {
+  const todayAvg = d.today.count ? Math.round(d.today.total / d.today.count) : 0;
+  const lastMonth = d.sortedMonths.slice(-2, -1)[0];
+  const currMonth = d.sortedMonths.slice(-1)[0];
+  const momChange = lastMonth ? Math.round((currMonth?.[1]?.total - lastMonth[1].total) / lastMonth[1].total * 100) : 0;
+
+  document.getElementById('kpiToday').textContent = fmtMoney(d.today.total);
+  document.getElementById('kpiTodaySub').textContent = `${d.today.count} 筆 · ${today}`;
+
+  document.getElementById('kpiAvg').textContent = fmtMoney(todayAvg);
+  const d7Avg = d.week.count ? Math.round(d.week.total / d.week.count) : 0;
+  const diff = todayAvg - d7Avg;
+  document.getElementById('kpiAvgSub').innerHTML = `vs 近7天均 ${fmtMoney(d7Avg)} <span class="${diff>=0?'up':'dn'}">${diff>=0?'↑':'↓'}${Math.abs(Math.round(diff/d7Avg*100))||0}%</span>`;
+
+  document.getElementById('kpiMonth').textContent = fmtMoney(d.month.total);
+  document.getElementById('kpiMonthSub').innerHTML = `${d.month.count} 筆 <span class="${momChange>=0?'up':'dn'}">${momChange>=0?'↑':'↓'}${Math.abs(momChange)}% 月比</span>`;
+
+  document.getElementById('kpiWeek').textContent = fmtMoney(d.week.total);
+  document.getElementById('kpiWeekSub').textContent = `${d.week.count} 筆 · 近7天`;
+}
+
+function renderTodayTable(d) {
+  const el = document.getElementById('todayTable');
+  if (!d.today.sales.length) {
+    el.innerHTML = '<div style="color:var(--text3); font-size:12px; padding:12px 0;">今日尚無銷售記錄</div>';
+    return;
+  }
+  const rows = d.today.sales.map((s, i) => {
+    const tags = (s.tags || []).map(t => `<span class="tag tag-re">🔁 ${t}</span>`).join('');
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${s.products || '—'}</td>
+      <td>${payLabel(s.pay)}</td>
+      <td>${tags || '—'}</td>
+      <td style="max-width:200px; font-size:11px; color:var(--text2);">${s.note || '—'}</td>
+      <td class="amt">${s.amount.toLocaleString()}</td>
+    </tr>`;
+  }).join('');
+  const total = d.today.total;
+  el.innerHTML = `<table>
+    <thead><tr><th>#</th><th>商品</th><th>付款</th><th>標籤</th><th>備註</th><th style="text-align:right">金額</th></tr></thead>
+    <tbody>${rows}<tr class="total"><td colspan="5" style="padding-left:8px; font-weight:900;">今日合計</td><td class="amt" style="font-size:15px; color:var(--gold);">${total.toLocaleString()} 元</td></tr></tbody>
+  </table>`;
+}
+
+function renderTrend(d) {
+  const el = document.getElementById('trendBars');
+  const months = d.sortedMonths;
+  if (!months.length) { el.innerHTML = '—'; return; }
+  const maxVal = Math.max(...months.map(m => m[1].total));
+
+  el.innerHTML = months.map(([m, v], i) => {
+    const h = Math.max(8, Math.round(v.total / maxVal * 100));
+    const isBest = v.total === maxVal;
+    const isCurr = m === getToday().slice(0, 7);
+    const cls = isCurr ? 'curr' : isBest ? 'best' : '';
+    const label = m.slice(5).replace(/^0/, '') + '月';
+    const amt = v.total >= 10000 ? (v.total/10000).toFixed(1) + '萬' : v.total.toLocaleString();
+    return `<div class="t-month">
+      <div class="t-bar ${cls}" style="height:${h}px;"><span class="t-val">${amt}</span></div>
+      <div class="t-label">${label}${isBest?' 🏆':''}</div>
+      <div class="t-amt">${v.count}筆</div>
+    </div>`;
+  }).join('');
+
+  // Stats
+  const totals = months.map(m=>m[1].total);
+  const avg = Math.round(totals.reduce((a,b)=>a+b,0)/totals.length);
+  const max = Math.max(...totals);
+  const last2 = months.slice(-2);
+  const growth = last2.length === 2 ? Math.round((last2[1][1].total - last2[0][1].total)/last2[0][1].total*100) : 0;
+  document.getElementById('trendStats').innerHTML = `
+    <div class="stat-box"><div class="stat-label">月均</div><div class="stat-val">${(avg/10000).toFixed(1)}萬</div></div>
+    <div class="stat-box"><div class="stat-label">最高月</div><div class="stat-val">${(max/10000).toFixed(1)}萬</div></div>
+    <div class="stat-box"><div class="stat-label">月增率</div><div class="stat-val" style="color:${growth>=0?'var(--green)':'var(--red)'}">${growth>=0?'↑':'↓'}${Math.abs(growth)}%</div></div>`;
+}
+
+function renderWeek(d, today) {
+  const currWeek = Math.min(5, Math.ceil(new Date(today).getDate() / 7));
+  const el = document.getElementById('weekGrid');
+  el.innerHTML = Object.entries(d.weekMap).filter(([,v])=>v.t>0).map(([w, v]) => {
+    const wNum = parseInt(w[1]);
+    const isCurr = wNum === currWeek;
+    const startD = (wNum-1)*7+1, endD = Math.min(wNum*7, 31);
+    return `<div class="week-card ${isCurr?'curr':''}">
+      <div class="week-name">${w}（${startD}日-${endD}日）${isCurr?'◀ 本週':''}</div>
+      <div class="week-amount">${v.t.toLocaleString()} 元</div>
+      <div class="week-count">${v.c} 筆 · 均 ${v.c?Math.round(v.t/v.c).toLocaleString():0} 元/筆</div>
+    </div>`;
+  }).join('') || '<div style="color:var(--text3); font-size:12px;">本月尚無資料</div>';
+
+  // Pay bars
+  const payEl = document.getElementById('payBars');
+  const payTotal = Object.values(d.payMap).reduce((a,b)=>a+b, 0);
+  const payColors = { cash:'var(--gold)', line:'var(--green)', jko:'var(--blue)', transfer:'#aa66cc' };
+  payEl.innerHTML = Object.entries(d.payMap).sort((a,b)=>b[1]-a[1]).map(([k,v]) => {
+    const pct = payTotal ? Math.round(v/payTotal*100) : 0;
+    return `<div class="pay-bar-row">
+      <div class="pay-name">${payLabel(k)}</div>
+      <div class="pay-bar"><div class="pay-fill" style="width:${pct}%; background:${payColors[k]||'var(--gold)'}"></div></div>
+      <div class="pay-pct">${pct}%</div>
+    </div>`;
+  }).join('') || '—';
+}
+
+function renderProducts(d) {
+  const el = document.getElementById('topProducts');
+  const max = d.topProds[0]?.[1] || 1;
+  el.innerHTML = d.topProds.map(([name, cnt], i) => {
+    const pct = Math.round(cnt/max*100);
+    const isTop = i < 3;
+    return `<div class="prod-item">
+      <div class="prod-rank ${isTop?'top':''}">${i+1}</div>
+      <div style="flex:1">
+        <div class="prod-name">${name}</div>
+        <div class="prod-bar"><div class="prod-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="prod-count">${cnt}筆</div>
+    </div>`;
+  }).join('');
+}
+
+function renderCustomers(d, sales) {
+  const el = document.getElementById('customerList');
+  el.innerHTML = d.topCust.map(([name, cnt], i) => {
+    const isVip = i < 2;
+    return `<div class="cust-item ${isVip?'vip':''}">
+      <div class="cust-count">${cnt}</div>
+      <div><div class="cust-name">${isVip?'👑 ':''}${name}</div>
+      <div class="cust-pref">${cnt}次回購</div></div>
+    </div>`;
+  }).join('') || '<div style="color:var(--text3); font-size:12px;">無回購記錄</div>';
+
+  // Tag stats
+  const recentTags = {};
+  d.recentSales.forEach(s => (s.tags||[]).forEach(t => recentTags[t] = (recentTags[t]||0)+1));
+  document.getElementById('custStats').innerHTML = `
+    <div class="stat-box"><div class="stat-label">回購客(近30天)</div><div class="stat-val" style="color:var(--green)">${recentTags['回購客']||0}</div></div>
+    <div class="stat-box"><div class="stat-label">新客(近30天)</div><div class="stat-val" style="color:var(--blue)">${recentTags['新客']||0}</div></div>
+    <div class="stat-box"><div class="stat-label">磨粉需求</div><div class="stat-val" style="color:var(--orange)">${recentTags['磨粉']||0}</div></div>`;
+}
+
+function renderRecs(d, sales) {
+  // RESTOCK
+  const topP = d.topProds.slice(0,3).map(([n])=>n);
+  let restockHTML = `
+    <div class="rec urgent">
+      <div class="rec-icon">🥇</div>
+      <div><div class="rec-title">${topP[0]||'耶加雪菲'} — 長期No.1，永遠不能斷貨</div>
+      <div class="rec-body">每週多筆銷售，建議維持2週以上庫存，缺貨直接影響業績。</div></div>
+    </div>
+    <div class="rec">
+      <div class="rec-icon">🥈</div>
+      <div><div class="rec-title">${topP[1]||'曼巴'} — 磨粉需求高，週末前需備足</div>
+      <div class="rec-body">磨粉回購穩定，是入門客首選，週末銷量約為平日1.5倍。</div></div>
+    </div>
+    <div class="rec warn">
+      <div class="rec-icon">🔔</div>
+      <div><div class="rec-title">喀麥隆 — 今日客戶點名 + B2B葉老師固定採購</div>
+      <div class="rec-body">今日熟客提及喜歡喀麥隆，葉老師B2B每次1,000-2,000元。請確認庫存量。</div></div>
+    </div>`;
+  document.getElementById('restockRec').innerHTML = restockHTML;
+
+  // OPS
+  const opsItems = [
+    { type: 'rec info', icon: '👑', title: '最高回購客 — 考慮VIP禮遇', body: '累計回購最多的客人，建議設計第25次、第30次里程碑禮遇，鞏固忠誠度。' },
+    { type: 'rec warn', icon: '🎓', title: 'B2B客葉老師 — 主動追蹤採購', body: '私立立人國際中小學，固定採購喀麥隆磨粉+發票。聯絡：0956-126108，可報價含送達服務。' },
+    { type: 'rec', icon: '📬', title: '蔡先生潛在合作（ernie7799@hotmail.com）', body: '5月初有意談咖啡豆合作，建議本週內發信聯繫，詢問批發/辦公室供應需求。' },
+    { type: 'rec info', icon: '🌱', title: '新客轉化 — 設計初購組合包', body: '新客多以濾掛試購切入，建議設計耶加+宏都各100克組合包，搭配Line聯絡引導回購。' },
+  ];
+  document.getElementById('opsRec').innerHTML = opsItems.map(o =>
+    `<div class="${o.type}"><div class="rec-icon">${o.icon}</div><div><div class="rec-title">${o.title}</div><div class="rec-body">${o.body}</div></div></div>`
+  ).join('');
+
+  // CHECKLIST — dynamic based on today's data
+  const checks = [];
+  const todayNotes = d.today.sales.map(s => s.note||'').join(' ');
+  if (todayNotes.includes('忘了給贈品')) checks.push({ type: 'urgent', text: '<strong>【立即】</strong>補給今日回購客的贈品' });
+  if (d.today.sales.some(s => (s.products||'').includes('喀麥隆') || (s.note||'').includes('喀麥隆'))) {
+    checks.push({ type: 'warn', text: '<strong>【今日】</strong>確認喀麥隆庫存' });
+  }
+  checks.push({ type: 'warn', text: '<strong>【本週】</strong>聯繫蔡先生談合作<br><span style="font-size:10px; color:var(--text3)">ernie7799@hotmail.com</span>' });
+  checks.push({ type: 'ok', text: '<strong>【本週】</strong>確認5月支出帳目是否漏記' });
+  checks.push({ type: '', text: '<strong>【本月】</strong>追蹤葉老師下次採購需求' });
+  checks.push({ type: '', text: '<strong>【本月】</strong>規劃VIP回購客里程碑禮遇' });
+
+  document.getElementById('checkList').innerHTML = checks.map(c =>
+    `<div class="check-item ${c.type}"><div class="check-box"></div><div class="check-text">${c.text}</div></div>`
+  ).join('');
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  // If already logged into main system, auto-pass
+  if (checkAuth()) renderAll();
+});
+</script>
+</body>
+</html>

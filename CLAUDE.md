@@ -33,3 +33,9 @@
 
 ## 踩過的坑（之後遇到新的就往下加）
 - Vercel Team 帳號在 Hobby 方案會讓靜態檔案一直出現 403，部署要用個人帳號。
+
+
+## 收工／開工（交接）
+- 開工時先看 repo 根目錄有沒有 `HANDOFF.md`：有的話先讀，用 2～3 行講上次停在哪，再從「下一步」接著做。
+- Kevin 說「收工」時，照 `.claude/skills/shougong-handoff/SKILL.md` 收尾：沒有做到一半的事就直接收工；有的話問一句要不要留交接筆記，他說要才寫 HANDOFF.md，並且 commit + push。
+- HANDOFF.md 只放短期進度，交接的事做完就刪掉；長期規則才寫進本檔。
